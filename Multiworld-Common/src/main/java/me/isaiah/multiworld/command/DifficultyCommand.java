@@ -5,6 +5,7 @@ import java.util.HashMap;
 
 import me.isaiah.multiworld.I18n;
 import me.isaiah.multiworld.MultiworldMod;
+import me.isaiah.multiworld.Utils;
 import me.isaiah.multiworld.config.FileConfiguration;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -55,7 +56,8 @@ public class DifficultyCommand implements Command {
         MultiworldMod.get_world_creator().set_difficulty(w.dimension().identifier().toString(), d);
 
         try {
-			FileConfiguration config = Util.get_config(w);
+			FileConfiguration config = Utils.getConfigOrNull(w.dimension().identifier());
+			if (config == null) config = Util.get_config(w);
 			config.set("difficulty", a1);
 			config.save();
 		} catch (IOException e) {

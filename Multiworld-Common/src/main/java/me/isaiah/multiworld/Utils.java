@@ -23,7 +23,10 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.storage.LevelResource;
 import net.minecraft.world.level.storage.LevelStorageSource.LevelStorageAccess;
+// #if mc261 mc262 mc263
+// #else
 import xyz.nucleoid.fantasy.mixin.MinecraftServerAccess;
+// #endif
 
 public class Utils {
 
@@ -255,21 +258,19 @@ public class Utils {
  		return getWorldStoragePath(MultiworldMod.mc, WorldFolderMode.VANILLA);
  	}
  	
+	// #if mc261 mc262 mc263
+	// public static Path getDimensionPath(MinecraftServer server, ResourceKey<Level> level) {
+	//     return server.getWorldPath(LevelResource.ROOT);
+	// }
+	// #else
  	public static LevelStorageAccess getServerSession(MinecraftServer server) {
- 		// #if mc261 mc262 mc263
- 		// return ((MinecraftServerAccess) server).getStorageSource();
- 		// #else
  		return ((MinecraftServerAccess) server).getSession();
- 		// #endif
  	}
  	
  	public static Path getDimensionPath(MinecraftServer server, ResourceKey<Level> level) {
- 		// #if mc261 mc262 mc263
- 		// return ((MinecraftServerAccess) server).getStorageSource().getLevelPath(net.minecraft.world.level.storage.LevelResource.ROOT);
- 		// #else
  		return getServerSession(server).getDimensionPath(level);
- 		// #endif
  	}
+	// #endif
  	
  	public static Path getWorldStoragePath(MinecraftServer server, WorldFolderMode mode) {
  		Path overworld = getDimensionPath(server, Level.OVERWORLD); 

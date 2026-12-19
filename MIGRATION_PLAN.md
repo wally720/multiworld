@@ -35,8 +35,8 @@ Assume one server thread, multiple players and dimensions. Inspect these boundar
 | ID | Requires | State | Work and required evidence |
 |---|---|---|---|
 | A | — | Audited `567dff2` | Inventory, version checks, risks above; review integration during port |
-| B | A | Passed | `wrapper processResources createMinecraftArtifacts`: 3 executed; inspected both ranges and expanded version in generated TOML |
-| C | B | Pending | Port lifecycle, permissions, commands, wand and portals; compile and check registration |
+| B | A | Passed `2aec30f` | `wrapper processResources createMinecraftArtifacts`: 3 executed; inspected both ranges and expanded version in generated TOML |
+| C | B | In progress | Common commands compile with native rule decoding. Pending lifecycle, permissions, wand and portals |
 | D | B | Pending | Dynamic levels, seeds, generators, rules, difficulty, spawn, travel, storage and safe removal |
 | E | C,D | Pending | Check legacy and current copies, malformed configs and duplicate IDs; verify restart |
 | F | E | Pending | Same JAR on both dedicated servers; two players, distinct inventories and XP, travel both ways, stop/restart, reconnect and compare; test non-OP denial |
@@ -56,3 +56,5 @@ player data and old binaries) rather than downgrading a converted world.
 - [Official MDK](https://github.com/NeoForgeMDKs/MDK-26.4-ModDevGradle):
   Gradle 9.2.1, ModDevGradle 2.0.150, Java 25 (local Temurin 25.0.5).
   Compile against the minimum. Runtime NeoForge `[26.4.0.0-beta,)`, Minecraft `[26.4]`.
+- Both official installer SHA-256 checks and `--installServer` passed.
+  `--initSettings` stops at the EULA on both targets. No acceptance assumed.

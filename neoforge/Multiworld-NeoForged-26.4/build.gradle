@@ -7,6 +7,17 @@ java.toolchain.languageVersion = JavaLanguageVersion.of(25)
 group = 'me.isaiah.mods'
 version = '1.14.2-rc.1'
 
+// Reuse the 26.x Mojmap branches without loading the Fabric build.
+apply from: '../../build.gradle'
+ext.targetVersion = 'mc263'
+ext.inputSourceDir = [file('../../Multiworld-Common/src/main/java')]
+createPreprocessor(project)
+sourceSets.main.java {
+    srcDir 'src/main/java'
+    exclude 'dimapi/**', 'multiworld/mixin/**', 'me/isaiah/multiworld/fabric/**',
+            'me/isaiah/multiworld/command/GameruleCommand.java'
+}
+
 neoForge {
     version = '26.4.0.0-beta'
     mods {

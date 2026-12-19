@@ -102,7 +102,13 @@ public class InfoCommand implements Command {
         GameRules worldRules = w.getGameRules();
         GameRules overworldRules = mc.overworld().getGameRules();
         List<String> diffs = new ArrayList<>();
-        // #if mc2111 mc261 mc262 mc263
+        // #if mc263
+        // worldRules.availableRules().forEach(rule -> {
+        //     Object here = worldRules.get(rule);
+        //     Object over = overworldRules.get(rule);
+        //     if (!here.equals(over)) diffs.add(rule.id() + ": " + here + " (overworld: " + over + ")");
+        // });
+        // #elif mc2111 mc261 mc262
         // // TODO: Implement gamerule comparison for 1.21.11+
         // #else
         worldRules.visitGameRuleTypes(new GameRules.GameRuleTypeVisitor() {
