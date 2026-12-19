@@ -2,6 +2,7 @@ package me.isaiah.multiworld.neoforge;
 
 import java.io.IOException;
 import java.util.List;
+import java.util.function.BooleanSupplier;
 import multiworld.api.IMultiworldWorld;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
@@ -10,6 +11,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Util;
 import net.minecraft.world.Difficulty;
+import net.minecraft.world.clock.ServerClockManager;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.dimension.LevelStem;
 import net.minecraft.world.level.gamerules.GameRules;
@@ -21,6 +23,7 @@ import net.minecraft.world.level.storage.LevelStorageSource.LevelStorageAccess;
 final class MultiworldLevel extends ServerLevel implements IMultiworldWorld {
     private final LevelStorageAccess storage;
     private final GameRules rules;
+    private final ServerClockManager clocks;
     private final DimensionData data;
     private boolean unloading;
     private boolean closed;
@@ -34,6 +37,8 @@ final class MultiworldLevel extends ServerLevel implements IMultiworldWorld {
         this.storage = server.storageSource;
         this.rules = new GameRules(server.getWorldData().enabledFeatures());
         this.data = data;
+        this.clocks = getDataStorage().computeIfAbsent(ServerClockManager.TYPE);
+        this.clocks.init(server);
         var generator = stem.generator();
         var randomState = getChunkSource().randomState();
         BlockPos origin = generator.getOrigin(randomState).getWorldPosition().offset(8, 0, 8);
@@ -43,6 +48,18 @@ final class MultiworldLevel extends ServerLevel implements IMultiworldWorld {
                     Heightmap.Types.WORLD_SURFACE_WG, this, randomState));
         }
         data.setSpawn(LevelData.RespawnData.of(key, origin.atY(Math.clamp(spawnY, getMinY(), getMaxY())), 0, 0));
+    }
+
+    @Override
+    public ServerClockManager clockManager() {
+        // ServerLevel construction can query the clock before dimension storage is ready.
+        return clocks == null ? super.clockManager() : clocks;
+    }
+
+    @Override
+    public void tick(BooleanSupplier haveTime) {
+        if (tickRateManager().runsNormally()) clocks.tick();
+        super.tick(haveTime);
     }
 
     void setDifficulty(Difficulty difficulty) {
