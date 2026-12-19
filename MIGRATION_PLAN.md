@@ -36,7 +36,7 @@ Assume one server thread, multiple players and dimensions. Inspect these boundar
 |---|---|---|---|
 | A | — | Audited `567dff2` | Inventory, version checks, risks above; review integration during port |
 | B | A | Passed `2aec30f` | `wrapper processResources createMinecraftArtifacts`: 3 executed; inspected both ranges and expanded version in generated TOML |
-| C | B | In progress | Common commands compile with native rule decoding. Pending lifecycle, permissions, wand and portals |
+| C | B | In progress `daa2c5a` | Common commands compile with native rule decoding. Pending lifecycle, permissions, wand and portals |
 | D | B | Pending | Dynamic levels, seeds, generators, rules, difficulty, spawn, travel, storage and safe removal |
 | E | C,D | Pending | Check legacy and current copies, malformed configs and duplicate IDs; verify restart |
 | F | E | Pending | Same JAR on both dedicated servers; two players, distinct inventories and XP, travel both ways, stop/restart, reconnect and compare; test non-OP denial |
@@ -58,3 +58,6 @@ player data and old binaries) rather than downgrading a converted world.
   Compile against the minimum. Runtime NeoForge `[26.4.0.0-beta,)`, Minecraft `[26.4]`.
 - Both official installer SHA-256 checks and `--installServer` passed.
   `--initSettings` stops at the EULA on both targets. No acceptance assumed.
+- `FileConfigurationSelfTest` checks exclusive creation, nested fields, defaults,
+  numeric text, long seeds, namespaced rules and preservation after refused writes.
+  New files require hard links; replacement requires atomic moves on the same filesystem.
