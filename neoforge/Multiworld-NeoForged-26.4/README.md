@@ -1,4 +1,4 @@
-# Multiworld for Minecraft Java 26.4 — test build
+# Multiworld for Minecraft Java 26.4 — NeoForge
 
 **Use an isolated test save.** Use NeoForge clients; two simultaneous vanilla
 clients encountered a duplicate network handler on the second connection.
@@ -63,7 +63,7 @@ Regression checklist on disposable worlds:
    after several seconds. Expect 6000 while `/mw time query daytime minecraft:overworld`
    advances. Re-enable the rule and verify the clock resumes.
 
-## World difficulty and borders (RC3)
+## World difficulty and borders
 
 New worlds created with `/mw create` start on Hard. The setting is saved
 with the world. Existing worlds retain their configured difficulty and legacy

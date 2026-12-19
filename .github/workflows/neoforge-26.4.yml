@@ -1,7 +1,7 @@
 name: Multiworld NeoForge 26.4
 on:
   push:
-    branches: [migration/Neo26.4]
+    branches: [migration/Neo26.4, Neo26.4]
     paths:
       - 'neoforge/Multiworld-NeoForged-26.4/**'
       - 'Multiworld-Common/**'
@@ -25,6 +25,6 @@ jobs:
       - run: cd build/libs && sha256sum *.jar | tee SHA256SUMS
       - uses: actions/upload-artifact@v4
         with:
-          name: multiworld-26.4-test-only
+          name: multiworld-26.4
           path: neoforge/Multiworld-NeoForged-26.4/build/libs/
           if-no-files-found: error

@@ -3,7 +3,7 @@
 **26.4 port ready for modpack testing, not production.** [Branch](https://github.com/wally720/multiworld/tree/migration/Neo26.4)
 · [Commits](https://github.com/wally720/multiworld/compare/ce7f397...migration/Neo26.4)
 · [Installation, rollback and two-player test](neoforge/Multiworld-NeoForged-26.4/README.md).
-No merge, production saves or stable publication.
+Version 1.14.2 is the first NeoForge 26.4 release of this fork. Use a backup before deploying to an existing server.
 
 ## Baseline and audit
 
@@ -44,7 +44,7 @@ Assume one server thread, multiple players and dimensions. Inspect these boundar
 | E | C,D | Passed on minimum | Both layouts and duplicate precedence verified with synthetic fixtures |
 | F | E | Passed on both | Two NeoForge clients exchanged dimensions after restart with separate inventories and XP |
 | G | F | Dedicated pass with limits | See results and outstanding manual checks below |
-| H | G | [Passed](https://github.com/wally720/multiworld/actions/runs/50537705163) | Branch-only CI uploads test JAR and SHA-256. No release until runtime matrix passes |
+| H | G | [Passed](https://github.com/wally720/multiworld/actions/runs/50537705163) | CI uploads the JAR and SHA-256. The release uses the validated NeoForge module. |
 
 Run focused checks per change. Reserve the full matrix for closure. A green build
 does not pass F–H. Restore a stopped server's entire backup (including config,
@@ -147,4 +147,4 @@ See the module README for reproduction steps and wand migration.
 
 **Before production:** validate a backed-up MCSquad copy, offline-player return
 after deletion, third-party permissions and player data, sleep and modded hazards.
-No production save was opened. No stable release or merge.
+No production save was opened during validation.
