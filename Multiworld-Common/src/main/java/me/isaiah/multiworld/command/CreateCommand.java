@@ -187,7 +187,7 @@ public class CreateCommand implements Command {
         }
         ServerLevel world;
         try {
-            world = MultiworldMod.createConfigAndWorld(arg1, args[2], dim, gen, Difficulty.NORMAL, seed, customGen, dirMode);
+            world = MultiworldMod.createConfigAndWorld(arg1, args[2], dim, gen, MultiworldMod.get_world_creator().newWorldDifficulty(), seed, customGen, dirMode);
         } catch (IllegalArgumentException | IllegalStateException e) {
             LOGGER.warn("Cannot create world " + arg1, e);
             message(plr, "&4Cannot create world: " + e.getMessage());
@@ -403,7 +403,7 @@ public class CreateCommand implements Command {
 	 * {@link Utils#loadSavedMultiworldWorld(MinecraftServer, Path, Optional)}
 	 * on next server start.
 	 */
-	public static void makeConfigFile(Identifier id, String dim, long seed, String cgen, WorldFolderMode dirMode) {
+	public static void makeConfigFile(Identifier id, String dim, long seed, String cgen, WorldFolderMode dirMode, Difficulty difficulty) {
         validateWorldId(id);
         try {
 			Path directory = Utils.getWorldDirectory(id, dirMode).toAbsolutePath().normalize();
@@ -431,6 +431,7 @@ public class CreateCommand implements Command {
 			config.set("path", id.getPath());
 			config.set("environment", dim);
 			config.set("seed", seed);
+			config.set("difficulty", difficulty.name());
 			if (null != cgen && cgen.length() > 0) {
 				config.set("custom_generator", cgen);
 			}

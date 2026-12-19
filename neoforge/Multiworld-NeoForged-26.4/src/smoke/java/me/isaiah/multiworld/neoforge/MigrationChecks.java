@@ -46,6 +46,18 @@ public final class MigrationChecks {
             if (!target.equals("multiworld:player_test")) throw new AssertionError(target);
         }
         System.out.println("PASS coordinate portal destinations");
+        if (BorderCommand.parseDiameter("3000") != 3000
+                || BorderCommand.parseDiameter("1") != 1
+                || BorderCommand.parseDiameter("59999968") != 59999968) throw new AssertionError("Valid border rejected");
+        for (String bad : new String[]{"NaN", "Infinity", "0", "60000000", "abc"}) {
+            try {
+                BorderCommand.parseDiameter(bad);
+                throw new AssertionError("Invalid border accepted: " + bad);
+            } catch (IllegalArgumentException expected) {
+                // Reject before touching a world's border.
+            }
+        }
+        System.out.println("PASS world border diameter validation");
         var dispatcher = new CommandDispatcher<CommandSourceStack>();
         MultiworldModNeoForge.registerCommands(dispatcher);
         var message = (ArgumentCommandNode<?, ?>) dispatcher.getRoot().getChild("mw").getChild("message");

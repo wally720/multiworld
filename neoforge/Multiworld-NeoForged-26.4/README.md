@@ -63,6 +63,21 @@ Regression checklist on disposable worlds:
    after several seconds. Expect 6000 while `/mw time query daytime minecraft:overworld`
    advances. Re-enable the rule and verify the clock resumes.
 
+## World difficulty and borders (RC3)
+
+New worlds created with `/mw create` start on Hard. The setting is saved
+with the world. Existing worlds retain their configured difficulty and legacy
+worlds without a difficulty entry still load on Normal.
+
+- `/mw border get [world]` displays the diameter in blocks.
+- `/mw border set <diameter> [world]` updates that world's diameter without
+  moving the center or affecting other dimensions.
+- Omit the world to use the command source's dimension (normally the
+  Overworld at the dedicated console). Use `recursos` for
+  `multiworld:recursos`, or supply the full ID.
+- By default only operators with game-master permission or the console can
+  run these commands. Delegate with `multiworld.border` if needed.
+
 ## Two-player restart acceptance test
 
 Run this matrix separately on both versions. These are **expected results**, not

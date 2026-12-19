@@ -97,7 +97,7 @@ public class MultiworldMod {
 
     public static ServerLevel createConfigAndWorld(String id, String dimStr, Identifier dimId, ChunkGenerator gen, Difficulty dif, long seed, String cgen, WorldFolderMode dirMode) {
     	// CreateCommand.make_config(new_id(id), dimStr, seed, cgen);
-    	CreateCommand.makeConfigFile(new_id(id), dimStr, seed, cgen, dirMode);
+        CreateCommand.makeConfigFile(new_id(id), dimStr, seed, cgen, dirMode, dif);
     	return world_creator.create_world(id, dimId, gen, dif, seed);
     }
     

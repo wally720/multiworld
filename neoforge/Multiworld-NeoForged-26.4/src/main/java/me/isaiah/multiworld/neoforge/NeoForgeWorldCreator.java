@@ -54,6 +54,11 @@ public final class NeoForgeWorldCreator implements ICreator, SpawnCommand.SafeTr
     private MinecraftServer owner;
 
     @Override
+    public Difficulty newWorldDifficulty() {
+        return Difficulty.HARD;
+    }
+
+    @Override
     public ServerLevel create_world(String id, Identifier dimensionType, ChunkGenerator generator, Difficulty difficulty, long seed) {
         MinecraftServer server = server();
         ResourceKey<Level> key = worldKey(id);

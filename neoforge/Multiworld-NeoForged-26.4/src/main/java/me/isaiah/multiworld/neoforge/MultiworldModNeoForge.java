@@ -43,7 +43,7 @@ public final class MultiworldModNeoForge extends Perm {
         MultiworldMod.setICreator(new NeoForgeWorldCreator());
         Perm.setPerm(this);
         for (String name : new String[]{"cmd", "admin", "setspawn", "spawn", "gamerule",
-                "difficulty", "time", "info", "tp", "create", "portal", "portal.create",
+                "difficulty", "time", "border", "info", "tp", "create", "portal", "portal.create",
                 "portal.remove", "portal.wand"}) {
             var node = new PermissionNode<>(MultiworldMod.MOD_ID, name, PermissionTypes.BOOLEAN,
                     (player, uuid, context) -> player != null && isOperator(player));
@@ -101,6 +101,29 @@ public final class MultiworldModNeoForge extends Perm {
         ServerOnlyCustomSuggestion complete = (server, context, builder) -> {
             if (context.getSource().entity() instanceof ServerPlayer player) {
                 var source = player.createCommandSourceStack();
+                String input = builder.getRemaining();
+                if (BorderCommand.allowed(source)) {
+                    if ("border".startsWith(input.toLowerCase(java.util.Locale.ROOT))) builder.suggest("border");
+                    if (input.regionMatches(true, 0, "border ", 0, 7)) {
+                        String[] args = input.split("\\s+", -1);
+                        var next = builder.createOffset(builder.getInput().lastIndexOf(' ') + 1);
+                        String prefix = next.getRemainingLowerCase();
+                        if (args.length == 2) {
+                            for (String action : new String[]{"get", "set"}) {
+                                if (action.startsWith(prefix)) next.suggest(action);
+                            }
+                        } else if ((args.length == 3 && args[1].equalsIgnoreCase("get"))
+                                || (args.length == 4 && args[1].equalsIgnoreCase("set"))) {
+                            server.levelKeys().forEach(key -> {
+                                String id = key.identifier().toString();
+                                String name = id.startsWith("multiworld:") ? id.substring(11) : id;
+                                if (name.startsWith(prefix)) next.suggest(name);
+                                if (!id.equals(name) && !prefix.isEmpty() && id.startsWith(prefix)) next.suggest(id);
+                            });
+                        }
+                        return next.buildFuture();
+                    }
+                }
                 if (MultiworldMod.canUseCommands(source)) return suggestions.suggest(source, builder);
             }
             return builder.buildFuture();
@@ -113,12 +136,24 @@ public final class MultiworldModNeoForge extends Perm {
     }
 
     private static int execute(CommandSourceStack source, String message) throws CommandSyntaxException {
+        if (message != null) {
+            String[] args = message.strip().split("\\s+");
+            if (args[0].equalsIgnoreCase("border")) {
+                if (BorderCommand.allowed(source)) return BorderCommand.run(source, args);
+                source.sendFailure(Component.literal("Missing permission: " + BorderCommand.PERMISSION));
+                return 0;
+            }
+        }
         // Serializable permission predicates only see vanilla permissions, not the NeoForge player.
         if (!MultiworldMod.canUseCommands(source)) {
             source.sendFailure(Component.literal("No permission to use Multiworld."));
             return 0;
         }
-        return MultiworldMod.broadcast(source, ChatFormatting.AQUA, message);
+        int result = MultiworldMod.broadcast(source, ChatFormatting.AQUA, message);
+        if ("help".equalsIgnoreCase(message) && BorderCommand.allowed(source)) {
+            source.sendSuccess(() -> Component.literal(BorderCommand.USAGE), false);
+        }
+        return result;
     }
 
     private static boolean isOperator(ServerPlayer player) {
