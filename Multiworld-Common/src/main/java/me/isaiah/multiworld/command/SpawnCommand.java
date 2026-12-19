@@ -15,9 +15,18 @@ import net.minecraft.world.level.storage.LevelData;
 
 public class SpawnCommand implements Command {
 
+    /** Platforms with a checked, chunk-loading teleport implementation. */
+    public interface SafeTravel {
+        boolean travel(ServerPlayer player, ServerLevel world, BlockPos target);
+    }
+
     public static int run(MinecraftServer mc, ServerPlayer plr, String[] args) {
         ServerLevel w = Command.getWorldFor(plr);
         BlockPos sp = getSpawn(w);
+
+        if (MultiworldMod.get_world_creator() instanceof SafeTravel travel) {
+            return travel.travel(plr, w, sp) ? 1 : 0;
+        }
 
         // Don't use FabricDimensionInternals here as
         // we are teleporting to the same world.

@@ -1,6 +1,9 @@
 package me.isaiah.multiworld.neoforge.mixin;
 
 import me.isaiah.multiworld.command.PortalCommand;
+import me.isaiah.multiworld.command.SpawnCommand;
+import me.isaiah.multiworld.neoforge.SafeLanding;
+import net.minecraft.network.chat.Component;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -18,7 +21,7 @@ abstract class NetherPortalBlockMixin {
     @Inject(method = "getPortalDestination", at = @At("HEAD"), cancellable = true)
     private void multiworld$destination(ServerLevel level, Entity entity, BlockPos pos,
                                         CallbackInfoReturnable<TeleportTransition> result) {
-        if (!(entity instanceof ServerPlayer)) return;
+        if (!(entity instanceof ServerPlayer player)) return;
         for (var portal : PortalCommand.KNOWN_PORTALS.values()) {
             if (!level.dimension().identifier().equals(portal.getOriginWorldId())) continue;
             BlockPos min = portal.getMinPos();
@@ -27,11 +30,30 @@ abstract class NetherPortalBlockMixin {
                     || pos.getY() < min.getY() || pos.getY() > max.getY()
                     || pos.getZ() < min.getZ() || pos.getZ() > max.getZ()) continue;
             var target = portal.getDestWorld();
+            // A matched custom portal must never fall through to vanilla Nether travel.
+            result.setReturnValue(null);
             if (target == null) {
-                result.setReturnValue(null);
+                player.sendSystemMessage(Component.literal("Portal destination is unavailable."));
                 return;
             }
-            result.setReturnValue(new TeleportTransition(target, Vec3.atBottomCenterOf(portal.getDestLocation()),
+            BlockPos requested;
+            try {
+                requested = portal.getDestLocation();
+            } catch (IllegalArgumentException | IndexOutOfBoundsException e) {
+                player.sendSystemMessage(Component.literal("Invalid portal coordinates."));
+                return;
+            }
+            BlockPos landing = SafeLanding.find(target, requested);
+            if (landing == null) {
+                landing = SafeLanding.find(target, SpawnCommand.getSpawn(target));
+                if (landing == null) {
+                    player.sendSystemMessage(Component.literal("Portal blocked: no safe exit."));
+                    return;
+                }
+                player.sendSystemMessage(Component.literal("Unsafe portal exit. Using destination spawn."));
+            }
+            player.resetFallDistance();
+            result.setReturnValue(new TeleportTransition(target, Vec3.atBottomCenterOf(landing),
                     Vec3.ZERO, entity.getYRot(), entity.getXRot(), TeleportTransition.PLACE_PORTAL_TICKET));
             return;
         }

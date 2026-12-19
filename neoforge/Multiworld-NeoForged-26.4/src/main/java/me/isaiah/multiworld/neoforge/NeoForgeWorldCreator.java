@@ -19,6 +19,7 @@ import me.isaiah.multiworld.MultiworldMod;
 import me.isaiah.multiworld.Utils;
 import me.isaiah.multiworld.command.CreateCommand;
 import me.isaiah.multiworld.command.Util;
+import me.isaiah.multiworld.command.SpawnCommand;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderSet;
@@ -47,7 +48,7 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.world.chunk.ForcedChunkManager;
 import net.neoforged.neoforge.event.level.LevelEvent;
 
-public final class NeoForgeWorldCreator implements ICreator {
+public final class NeoForgeWorldCreator implements ICreator, SpawnCommand.SafeTravel {
     private final Map<ResourceKey<Level>, MultiworldLevel> managed = new HashMap<>();
     private final Set<ResourceKey<Level>> unloaded = new HashSet<>();
     private MinecraftServer owner;
@@ -276,6 +277,33 @@ public final class NeoForgeWorldCreator implements ICreator {
     @Override
     public boolean is_the_end(ServerLevel world) {
         return world.dimensionTypeRegistration().is(BuiltinDimensionTypes.END);
+    }
+
+    @Override
+    public boolean travel(ServerPlayer player, ServerLevel world, BlockPos target) {
+        var landing = SafeLanding.find(world, target);
+        // Empty void worlds have no floor. Only allow staff who can actually fly.
+        boolean fly = landing == null && player.mayFly() && world.isInWorldBounds(target)
+                && world.getWorldBorder().isWithinBounds(target) && world.isEmptyBlock(target)
+                && world.isEmptyBlock(target.above()) && world.getChunkSource().getGenerator() instanceof FlatLevelSource flat
+                && flat.settings().getLayersInfo().stream().allMatch(layer -> layer.getBlockState().isAir());
+        if (fly) landing = target;
+        if (landing == null) {
+            MultiworldMod.message(player, "No safe landing near " + target.toShortString() + " in " + world.dimension().identifier());
+            return false;
+        }
+        var transition = new TeleportTransition(world, Vec3.atBottomCenterOf(landing), Vec3.ZERO,
+                player.getYRot(), player.getXRot(), TeleportTransition.PLACE_PORTAL_TICKET);
+        if (player.teleport(transition) == null) {
+            MultiworldMod.message(player, "Teleport cancelled.");
+            return false;
+        }
+        if (fly) {
+            player.getAbilities().flying = true;
+            player.onUpdateAbilities();
+        }
+        player.resetFallDistance();
+        return true;
     }
 
     @Override

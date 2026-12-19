@@ -74,6 +74,9 @@ public class TpCommand implements Command {
             // Send Teleporting Message
             I18n.message(plr, I18n.TELEPORTING);
 
+            if (MultiworldMod.get_world_creator() instanceof SpawnCommand.SafeTravel travel) {
+                return travel.travel(plr, w, sp) ? 1 : 0;
+            }
             sp = findSafePos(w, sp);
 
             // TeleportTarget target = new TeleportTarget(new Vec3d(sp.getX(), sp.getY(), sp.getZ()), new Vec3d(0, 0, 0), 0f, 0f);
@@ -83,7 +86,8 @@ public class TpCommand implements Command {
             
             return 1;
         }
-        return 1;
+        MultiworldMod.message(plr, "Unknown world: " + arg1);
+        return 0;
     }
     
     /**
