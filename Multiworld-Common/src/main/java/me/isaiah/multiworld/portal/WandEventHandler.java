@@ -93,6 +93,10 @@ public class WandEventHandler {
         return playerPositions.getOrDefault(playerId, new Object[3]);
     }
 
+    public static void clearSelection(UUID playerId) {
+        playerPositions.remove(playerId);
+    }
+
     public static void clearSelections() {
         playerPositions.clear();
     }

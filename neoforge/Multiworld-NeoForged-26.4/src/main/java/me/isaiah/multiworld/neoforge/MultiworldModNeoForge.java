@@ -6,6 +6,10 @@ import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import me.isaiah.multiworld.InfoSuggest;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.InteractionHand;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.StringArgument;
@@ -48,7 +52,13 @@ public final class MultiworldModNeoForge extends Perm {
         var bus = NeoForge.EVENT_BUS;
         bus.addListener((PermissionGatherEvent.Nodes event) -> nodes.values().forEach(n -> event.addNodes(n)));
         bus.addListener((RegisterCommandsEvent event) -> registerCommands(event.getDispatcher()));
-        bus.addListener((ServerStartingEvent event) -> MultiworldMod.on_server_started(event.getServer()));
+        bus.addListener((ServerStartingEvent event) -> {
+            // Item components are not bound during mod construction.
+            var wand = WandEventHandler.getItemStack();
+            CustomData.update(DataComponents.CUSTOM_DATA, wand, tag -> tag.putBoolean("multiworld_wand", true));
+            wand.set(DataComponents.CUSTOM_NAME, Component.literal("Multiworld Portal Wand"));
+            MultiworldMod.on_server_started(event.getServer());
+        });
         bus.addListener((ServerStoppedEvent event) -> {
             DeleteCommand.reset();
             WandEventHandler.clearSelections();
@@ -56,11 +66,34 @@ public final class MultiworldModNeoForge extends Perm {
             MultiworldMod.mc = null;
             MultiworldMod.setICreator(new NeoForgeWorldCreator());
         });
-        bus.addListener((PlayerInteractEvent.LeftClickBlock event) ->
-                WandEventHandler.leftClickBlock(event.getEntity(), event.getLevel(), event.getPos()));
-        bus.addListener((PlayerInteractEvent.RightClickBlock event) ->
-                WandEventHandler.rightClickBlock(event.getEntity(), event.getLevel(), event.getHitVec()));
+        bus.addListener((PlayerEvent.PlayerLoggedOutEvent event) ->
+                WandEventHandler.clearSelection(event.getEntity().getUUID()));
+        bus.addListener((PlayerEvent.PlayerChangedDimensionEvent event) ->
+                WandEventHandler.clearSelection(event.getEntity().getUUID()));
+        bus.addListener((PlayerInteractEvent.LeftClickBlock event) -> {
+            if (event.getEntity() instanceof ServerPlayer player && canSelect(player)) {
+                event.setCanceled(true);
+                if (event.getAction() == PlayerInteractEvent.LeftClickBlock.Action.START) {
+                    WandEventHandler.leftClickBlock(player, event.getLevel(), event.getPos());
+                    player.sendSystemMessage(Component.literal("Portal 1: " + event.getPos().toShortString()));
+                }
+            }
+        });
+        bus.addListener((PlayerInteractEvent.RightClickBlock event) -> {
+            if (event.getHand() == InteractionHand.MAIN_HAND && event.getEntity() instanceof ServerPlayer player && canSelect(player)) {
+                event.setCanceled(true);
+                WandEventHandler.rightClickBlock(player, event.getLevel(), event.getHitVec());
+                player.sendSystemMessage(Component.literal("Portal 2: " + event.getPos().toShortString()));
+            }
+        });
         MultiworldMod.init();
+    }
+
+    private static boolean canSelect(ServerPlayer player) {
+        var item = player.getMainHandItem();
+        var marker = item.get(DataComponents.CUSTOM_DATA);
+        return item.is(WandEventHandler.getItemStack().getItem()) && marker != null
+                && marker.contains("multiworld_wand") && Perm.check(player, "multiworld.portal.wand");
     }
 
     static void registerCommands(CommandDispatcher<CommandSourceStack> dispatcher) {
@@ -93,9 +126,19 @@ public final class MultiworldModNeoForge extends Perm {
     }
 
     @Override
+    protected boolean vanillaFallback(ServerPlayer player) {
+        // Operators are already the default resolver for registered nodes.
+        // Never override an explicit provider denial with a second vanilla check.
+        return false;
+    }
+
+    @Override
     public boolean has_impl(ServerPlayer player, String permission) {
         var node = nodes.get(permission);
-        return isOperator(player) || (node != null && PermissionAPI.getActivePermissionHandler() != null
-                && PermissionAPI.getRegisteredNodes().contains(node) && PermissionAPI.getPermission(player, node));
+        if (node == null) return false;
+        if (PermissionAPI.getActivePermissionHandler() == null || !PermissionAPI.getRegisteredNodes().contains(node)) {
+            return isOperator(player);
+        }
+        return PermissionAPI.getPermission(player, node);
     }
 }

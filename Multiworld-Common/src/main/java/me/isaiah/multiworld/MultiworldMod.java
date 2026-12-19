@@ -214,7 +214,10 @@ public class MultiworldMod {
     	"multiworld.info",
     	"multiworld.tp",
     	"multiworld.create",
-    	"multiworld.portal"
+        "multiworld.portal",
+        "multiworld.portal.create",
+        "multiworld.portal.wand",
+        "multiworld.portal.remove"
     };
     
     public static boolean canUseCommands(CommandSourceStack source) {
@@ -389,7 +392,12 @@ public class MultiworldMod {
         
         // Help Command
         if (args[0].equalsIgnoreCase("portal")) {
-        	if (!(ALL || Perm.has(plr, "multiworld.portal"))) {
+            boolean subcommand = args.length > 1 && (
+                    ("wand".equalsIgnoreCase(args[1]) && Perm.has(plr, "multiworld.portal.wand"))
+                    || ("remove".equalsIgnoreCase(args[1]) && Perm.has(plr, "multiworld.portal.remove"))
+                    || (("create".equalsIgnoreCase(args[1]) || "refresh".equalsIgnoreCase(args[1]))
+                            && Perm.has(plr, "multiworld.portal.create")));
+            if (!(ALL || subcommand || Perm.has(plr, "multiworld.portal"))) {
                 message(plr, "No permission! Missing permission: multiworld.portal");
                 return 1;
             }

@@ -14,13 +14,17 @@ public class Perm {
         return false;
     }
     
+    protected boolean vanillaFallback(ServerPlayer player) {
+        return player.canUseGameMasterBlocks();
+    }
+
     public static boolean check(ServerPlayer plr, String perm) {
         if (null == INSTANCE) {
             System.out.println("Platform Permission Handler not found!");
             return permissionLevel(plr, 1);
         }
         boolean ALL = INSTANCE.has_impl(plr, "multiworld.admin");
-        return ALL || INSTANCE.has_impl(plr, perm) || plr.canUseGameMasterBlocks();
+        return ALL || INSTANCE.has_impl(plr, perm) || INSTANCE.vanillaFallback(plr);
     }
 
     public static boolean has(ServerPlayer plr, String perm) {
@@ -28,7 +32,7 @@ public class Perm {
             System.out.println("Platform Permission Handler not found!");
             return permissionLevel(plr, 1);
         }
-        return INSTANCE.has_impl(plr, perm) || plr.canUseGameMasterBlocks();
+        return INSTANCE.has_impl(plr, perm) || INSTANCE.vanillaFallback(plr);
     }
 
     public static boolean has(CommandSourceStack s, String perm) {

@@ -76,6 +76,10 @@ public class PortalCommand implements Command {
 		
 		// Refresh
 		if (args[1].equalsIgnoreCase("refresh")) {
+            if (!Perm.check(plr, "multiworld.portal.create")) {
+                message(plr, "Missing permission: multiworld.portal.create");
+                return 0;
+            }
 			if (args.length < 3) {
 				for (Portal p : KNOWN_PORTALS.values()) {
 					p.refreshPortalArea();
@@ -228,9 +232,10 @@ public class PortalCommand implements Command {
 		BlockPos pos1 = (BlockPos) poss[1];
 		BlockPos pos2 = (BlockPos) poss[2];
 		
-		if (null == world) {
-			world = Command.getWorldFor(plr);
-		}
+        if (world != Command.getWorldFor(plr)) {
+            message(plr, "Select both portal corners in your current world.");
+            return 0;
+        }
 		
 		if (null == pos1 || null == pos2) {
 			message(plr, "Missing one position (/mw portal wand)");
@@ -238,7 +243,14 @@ public class PortalCommand implements Command {
 		}
 		
 		String name = args[2];
-		String nameL = name.toLowerCase(Locale.ROOT);
+        long width = Math.abs((long) pos1.getX() - pos2.getX()) + 1;
+        long height = Math.abs((long) pos1.getY() - pos2.getY()) + 1;
+        long depth = Math.abs((long) pos1.getZ() - pos2.getZ()) + 1;
+        if (width > 128 || height > 128 || depth > 128 || width * height * depth > 4096) {
+            message(plr, "Portal selection too large (maximum 128 per side and 4096 blocks).");
+            return 0;
+        }
+        String nameL = name.toLowerCase(Locale.ROOT);
 		String dest = args[3];
         if (name.isBlank() || name.contains(".") || name.contains(":") || name.startsWith("#")) {
             message(plr, "Invalid portal name.");
