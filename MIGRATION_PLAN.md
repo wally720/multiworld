@@ -1,6 +1,6 @@
 # Multiworld · NeoForge 26.4
 
-**Dedicated validation in progress.** [Branch](https://github.com/wally720/multiworld/tree/migration/Neo26.4)
+**26.4 port ready for modpack testing, not production.** [Branch](https://github.com/wally720/multiworld/tree/migration/Neo26.4)
 · [Commits](https://github.com/wally720/multiworld/compare/ce7f397...migration/Neo26.4)
 · [Installation, rollback and two-player test](neoforge/Multiworld-NeoForged-26.4/README.md).
 No merge, production saves or stable publication.
@@ -39,12 +39,12 @@ Assume one server thread, multiple players and dimensions. Inspect these boundar
 |---|---|---|---|
 | A | — | Audited `567dff2` | Inventory, version checks, risks above; review integration during port |
 | B | A | Passed `2aec30f` | `wrapper processResources createMinecraftArtifacts`: 3 executed; inspected both ranges and expanded version in generated TOML |
-| C | B | Partial | Native command registration and execution tested. Verify wand, portals and permission providers |
-| D | B | Partial | Live creation, travel, restart, unload and removal tested on both loaders |
+| C | B | Dedicated pass | Commands, default permissions, wand delivery and configured portal travel verified |
+| D | B | Dedicated pass | Live creation, travel, restart, unload and removal tested on both loaders |
 | E | C,D | Passed on minimum | Both layouts and duplicate precedence verified with synthetic fixtures |
 | F | E | Passed on both | Two NeoForge clients exchanged dimensions after restart with separate inventories and XP |
-| G | F | In progress | See dedicated results below. Time, portals and survival spawn safety still need validation |
-| H | G | Partial `023b782` | Branch-only CI uploads test JAR and SHA-256. No release until runtime matrix passes |
+| G | F | Dedicated pass with limits | See results and outstanding manual checks below |
+| H | G | [Passed](https://github.com/wally720/multiworld/actions/runs/50537705163) | Branch-only CI uploads test JAR and SHA-256. No release until runtime matrix passes |
 
 Run focused checks per change. Reserve the full matrix for closure. A green build
 does not pass F–H. Restore a stopped server's entire backup (including config,
@@ -115,8 +115,19 @@ second login on both loaders. Use NeoForge clients for this matrix.
   Windows logged Netty native transport diagnostics for Linux and BSD during
   startup. Both servers completed saves and exited with code 0.
 
-**Open risks:** cross-version terrain and player data, client suggestions for
-new dimensions, portal mixin application, third-party permission
-providers (including CyberPerms), and client time synchronization are not verified.
-26.4 `ServerLevel.clockManager()` delegates to the server; do not assume isolated
-time changes. No real-world upgrade, modpack, or production validation has run.
+- Minimum loader: non-op create denied. After restoring op, set spawn to
+  12 -56 12 in qa_flat; `mw spawn` returned there, including after restart.
+  `keep_inventory` persisted as true in qa_flat and false in the overworld.
+  Received a wand and crossed a preconfigured portal into player_test at X/Z 10.5.
+- Before `ba40bab`, setting night also set overworld time to 13000. With dimension
+  clocks, run `mw time set noon`, then `mw time add 200` in qa_flat. Both loaders
+  returned 6200; the overworld stayed at 13375 and 3744 respectively. After
+  switching back, both clocks advanced independently. After another server
+  restart the saved qa_flat clock files contained 6226 and 6225 ticks.
+- Final clean build: five smoke groups passed. Local SHA-256 matches Linux CI and both tested
+  installations: `9dc4724f22fa81ded055e7ed58301eb2d531cfa3640f9b68d585f4fd7e222948`.
+
+**Before production:** validate a backed-up MCSquad copy, offline-player return
+after deletion, third-party permissions and player data, client sky rendering,
+sleep, wand selection by hand and safe survival spawns (especially void worlds).
+No production save was opened. No stable release or merge.
