@@ -11,6 +11,7 @@ version = '1.14.2-rc.1'
 apply from: '../../build.gradle'
 ext.targetVersion = 'mc263'
 ext.inputSourceDir = [file('../../Multiworld-Common/src/main/java')]
+ext.excludedFiles = ['java/me/isaiah/multiworld/command/DeleteCommand.java']
 createPreprocessor(project)
 sourceSets.main.java {
     srcDir 'src/main/java'
