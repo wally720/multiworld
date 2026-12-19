@@ -36,3 +36,17 @@ tasks.named('processResources') {
     inputs.property('version', project.version)
     filesMatching('META-INF/neoforge.mods.toml') { expand(version: project.version) }
 }
+
+sourceSets {
+    smoke {
+        java.srcDir '../../Multiworld-Common/src/test/java'
+        compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+        runtimeClasspath += sourceSets.main.output + sourceSets.main.runtimeClasspath
+    }
+}
+def smokeTest = tasks.register('smokeTest', JavaExec) {
+    workingDir layout.buildDirectory.get().asFile
+    classpath = sourceSets.smoke.runtimeClasspath
+    mainClass = 'me.isaiah.multiworld.neoforge.MigrationChecks'
+}
+tasks.named('check') { dependsOn smokeTest }

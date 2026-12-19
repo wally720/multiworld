@@ -36,7 +36,7 @@ Assume one server thread, multiple players and dimensions. Inspect these boundar
 |---|---|---|---|
 | A | — | Audited `567dff2` | Inventory, version checks, risks above; review integration during port |
 | B | A | Passed `2aec30f` | `wrapper processResources createMinecraftArtifacts`: 3 executed; inspected both ranges and expanded version in generated TOML |
-| C | B | Compiled only `daa2c5a`, `676dfe0` | Native rules, commands, lifecycle, permissions, wand and dimension-aware portal destination hook. Verify in game |
+| C | B | Compiled only `daa2c5a`, `676dfe0`, `6a1d5d5` | Native rules, commands, lifecycle, permissions, wand and dimension-aware portal destination hook. Verify in game |
 | D | B | Compiled only `676dfe0` | Native seeded stems, level map, tickets, rules, difficulty, spawn, travel, unload and removal. `compileJava` passed on minimum |
 | E | C,D | Partial `58a2177`, `51dc4d9` | Config self-test passed. Verify both layouts and duplicate handling with a real restart |
 | F | E | Pending | Same JAR on both dedicated servers; two players, distinct inventories and XP, travel both ways, stop/restart, reconnect and compare; test non-OP denial |
@@ -64,3 +64,5 @@ player data and old binaries) rather than downgrading a converted world.
 - Removal requires the physical server console twice within 20 s. Refuse unmanaged
   or occupied levels. Close and detach to `.multiworld-delete-*` under the save
   before erasing. On failure, stop and inspect staging and backups before retrying.
+- `gradlew smokeTest`: passed configuration checks, protected IDs, invalid paths
+  and `e:` / `w:` destination parsing. Does not launch Minecraft.
