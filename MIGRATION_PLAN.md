@@ -41,7 +41,7 @@ Assume one server thread, multiple players and dimensions. Inspect these boundar
 | E | C,D | Partial `58a2177`, `51dc4d9` | Config self-test passed. Verify both layouts and duplicate handling with a real restart |
 | F | E | Pending | Same JAR on both dedicated servers; two players, distinct inventories and XP, travel both ways, stop/restart, reconnect and compare; test non-OP denial |
 | G | F | Pending | Check normal/flat/void/nether/end, markers across restart, time, info, gamerules, difficulty, spawn, portals, confirmed deletion and recreation |
-| H | G | Pending | Publish candidate artifact and SHA-256, install/upgrade/rollback instructions, logs, limitations and commit references |
+| H | G | Partial `023b782` | Branch-only CI uploads test JAR and SHA-256. No release until runtime matrix passes |
 
 Run focused checks per change. Reserve the full matrix for closure. A green build
 does not pass F–H. Restore a stopped server's entire backup (including config,
@@ -65,4 +65,5 @@ player data and old binaries) rather than downgrading a converted world.
   or occupied levels. Close and detach to `.multiworld-delete-*` under the save
   before erasing. On failure, stop and inspect staging and backups before retrying.
 - `gradlew smokeTest`: passed configuration checks, protected IDs, invalid paths
-  and `e:` / `w:` destination parsing. Does not launch Minecraft.
+  and `e:` / `w:` destination parsing. Startup no longer rewrites custom translations;
+  checked by comparing an isolated `i18n.yml` byte-for-byte. Does not launch Minecraft.

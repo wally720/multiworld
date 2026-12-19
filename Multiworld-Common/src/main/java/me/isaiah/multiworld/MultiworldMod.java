@@ -10,7 +10,6 @@ import static net.minecraft.commands.Commands.argument;
 import static net.minecraft.commands.Commands.literal;
 
 import java.io.File;
-import java.io.IOException;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
@@ -114,11 +113,6 @@ public class MultiworldMod {
     public static void init() {
     	// Load Translations
     	I18n.loadConfig();
-    	try {
-			I18n.save();
-		} catch (IOException e) {
-			e.printStackTrace();
-		}
 
     	LOGGER.info("Multiworld Mod Init");
 
