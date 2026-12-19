@@ -35,6 +35,14 @@ tasks.named('processResources') {
     from('../../LICENSE')
     inputs.property('version', project.version)
     filesMatching('META-INF/neoforge.mods.toml') { expand(version: project.version) }
+    // Git checkouts on Windows may use CRLF even for the bundled license.
+    doLast {
+        destinationDir.eachFileRecurse { file ->
+            if (file.isFile() && file.name ==~ /LICENSE|.*\.(toml|cfg|json)/) {
+                file.setText(file.getText('UTF-8').replace('\r\n', '\n'), 'UTF-8')
+            }
+        }
+    }
 }
 
 sourceSets {
