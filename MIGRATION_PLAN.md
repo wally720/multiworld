@@ -39,11 +39,11 @@ Assume one server thread, multiple players and dimensions. Inspect these boundar
 |---|---|---|---|
 | A | — | Audited `567dff2` | Inventory, version checks, risks above; review integration during port |
 | B | A | Passed `2aec30f` | `wrapper processResources createMinecraftArtifacts`: 3 executed; inspected both ranges and expanded version in generated TOML |
-| C | B | Compiled only `daa2c5a`, `676dfe0`, `6a1d5d5` | Native rules, commands, lifecycle, permissions, wand and dimension-aware portal destination hook. Verify in game |
-| D | B | Compiled only `676dfe0` | Native seeded stems, level map, tickets, rules, difficulty, spawn, travel, unload and removal. `compileJava` passed on minimum |
-| E | C,D | Partial `58a2177`, `51dc4d9` | Config self-test passed. Verify both layouts and duplicate handling with a real restart |
-| F | E | In progress | Two NeoForge clients joined the minimum server and changed worlds with separate inventories and XP |
-| G | F | Pending | Check normal/flat/void/nether/end, markers across restart, time, info, gamerules, difficulty, spawn, portals, confirmed deletion and recreation |
+| C | B | Partial | Native command registration and execution tested. Verify wand, portals and permission providers |
+| D | B | Partial | Live creation, travel, restart, unload and removal tested on both loaders |
+| E | C,D | Passed on minimum | Both layouts and duplicate precedence verified with synthetic fixtures |
+| F | E | Passed on both | Two NeoForge clients exchanged dimensions after restart with separate inventories and XP |
+| G | F | In progress | See dedicated results below. Time, portals and survival spawn safety still need validation |
 | H | G | Partial `023b782` | Branch-only CI uploads test JAR and SHA-256. No release until runtime matrix passes |
 
 Run focused checks per change. Reserve the full matrix for closure. A green build
@@ -95,8 +95,28 @@ use offline identities for isolated loopback tests only; never expose them publi
 Two vanilla clients hit `Duplicate handler name: neoforge:vanilla_filter` on
 second login on both loaders. Use NeoForge clients for this matrix.
 
-**Open risks:** cross-version terrain and player data, live dimension discovery by
-connected clients, portal mixin application, unload and delete, third-party permission
+### Dedicated results — isolated saves, Java 25
+
+- Both servers (`26.4.0.0-beta`, `26.4.0.34-beta`), two NeoForge clients:
+  after restart A was in `player_test` with three emeralds and XP 5 + 3 points;
+  B was in the overworld with seven lapis and XP 11 + 7 points. The diamond
+  marker survived. Swapping dimensions preserved both inventories and XP.
+- On each server create `qa_flat NORMAL -g=FLAT`, `qa_void NORMAL -g=VOID`,
+  `qa_hot NETHER`, `qa_end END` with `-s=9876`. A visited each in creative,
+  ran `mw info` and the console placed a gold block at 0 100 0 in each world.
+  After restart all four markers matched. Double-confirming deletion of
+  occupied `qa_end` failed as expected. After evacuation, double confirmation
+  deleted it, and immediate recreation succeeded. This does not prove terrain parity.
+- Minimum server: added a conflicting legacy entry for `qa_flat` and a legacy-only
+  entry for `qa_legacy` with an existing directory. On startup the duplicate was
+  logged and ignored. In-dimension seed queries returned 9876 and 4321 respectively.
+- On .34, `mw difficulty hard qa_flat` persisted after restart; the other three
+  remained Normal. Unknown IDs and the unmanaged overworld returned errors.
+  Windows logged Netty native transport diagnostics for Linux and BSD during
+  startup. Both servers completed saves and exited with code 0.
+
+**Open risks:** cross-version terrain and player data, client suggestions for
+new dimensions, portal mixin application, third-party permission
 providers (including CyberPerms), and client time synchronization are not verified.
 26.4 `ServerLevel.clockManager()` delegates to the server; do not assume isolated
 time changes. No real-world upgrade, modpack, or production validation has run.
