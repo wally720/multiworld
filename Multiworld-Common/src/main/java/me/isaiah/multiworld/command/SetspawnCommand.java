@@ -2,7 +2,6 @@ package me.isaiah.multiworld.command;
 
 import static me.isaiah.multiworld.MultiworldMod.message;
 
-import java.io.File;
 import java.io.IOException;
 
 import me.isaiah.multiworld.Utils;
@@ -20,38 +19,22 @@ public class SetspawnCommand implements Command {
         BlockPos pos = plr.blockPosition();
         try {
             setSpawn(w, pos);
-			
+
 			String txt = "Spawn for world \"" + w.dimension().identifier() + "\" changed to " + pos.toShortString();
             message(plr, "&6" + txt);
         } catch (IOException e) {
             message(plr, "Error: " + e.getMessage());
-            e.printStackTrace();
+            return 0;
         }
         return 1;
     }
 
     public static void setSpawn(Level w, BlockPos spawn) throws IOException {
-        File cf = new File(Util.get_platform_config_dir(), "multiworld"); 
-        cf.mkdirs();
-
-        /*
-        File worlds = new File(cf, "worlds");
-        worlds.mkdirs();
-
-        Identifier id = w.getRegistryKey().getValue();
-        File namespace = new File(worlds, id.getNamespace());
-        namespace.mkdirs();
-
-        File wc = new File(namespace, id.getPath() + ".yml");
-        wc.createNewFile();
-        FileConfiguration config = new FileConfiguration(wc);
-        */
         Identifier id = w.dimension().identifier();
         FileConfiguration config = Utils.getConfigOrNull(id);
-        
-        if (null == config) {
-        	// TODO
-        	return;
+
+        if (config == null) {
+            throw new IOException("No Multiworld configuration for " + id);
         }
 
         config.set("spawnpos", spawn.asLong());
