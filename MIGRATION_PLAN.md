@@ -1,0 +1,58 @@
+# Multiworld · NeoForge 26.4
+
+**Not a release.** Work on `migration/Neo26.4` only. No merge, production saves or stable publication.
+
+## Baseline and audit
+
+No tags or GitHub releases in this fork. [Modrinth](https://api.modrinth.com/v2/project/multiworld/version)
+lists 1.13.1 as release (`0fa371a`, version and pre-publication timestamp) and
+1.14.2 as beta. Started at 1.13.1 and fast-forwarded to `ce7f397` to retain
+permission fixes (`33c2338`), portals, time and info (`568e155`) and Mojmap (`7e64951`).
+
+`settings.gradle` builds Fabric and Common, not the historical Forge/NeoForge
+projects. CI targets Fabric; no tracked test suite. Fabric 26.3 preprocesses Common
+and 26.1 sources and loads Fantasy, Fabric API, permissions and iCommon. The old
+NeoForge 1.21.10 module embeds a mapped Fantasy fork. Neither binary is a 26.4
+dependency. Keep historical targets intact. Use a standalone ModDevGradle build,
+shared commands/configuration and a NeoForge `ICreator` adapter.
+
+Assume one server thread, multiple players and dimensions. Inspect these boundaries first:
+
+1. `Utils.searchForWorlds` and `MultiworldMod.on_server_started` discover both
+   `dimensions/<namespace>/<path>/multiworld-world.yml` and legacy
+   `config/multiworld/worlds/<namespace>/<path>.yml`. Duplicate or malformed
+   records must not generate replacement terrain. Never follow a link into another save.
+2. `DeleteCommand` deletes the legacy file before the backend succeeds. Validate
+   ownership, confirmation, paths and occupancy before any destructive operation.
+   Test only disposable copies. No standalone unload or regenerate command in the dispatcher.
+3. `ServerLevel` now takes storage, level data, key, stem, spawners and a time flag
+   after server/executor (verified with `javap` on Mojang 26.4). Check seed use
+   during chunk construction, level registration, save/close and player reconnect.
+   Replace old Yarn names and Fabric callbacks; preserve permission nodes and portal destinations.
+
+## Work and acceptance
+
+| ID | Requires | State | Work and required evidence |
+|---|---|---|---|
+| A | — | Audited | Inventory, version checks, risks above; review integration during port |
+| B | A | Pending | Java 25, MDK wrapper/plugin, resolve compile artifacts; inspect processed metadata |
+| C | B | Pending | Port lifecycle, permissions, commands, wand and portals; compile and check registration |
+| D | B | Pending | Dynamic levels, seeds, generators, rules, difficulty, spawn, travel, storage and safe removal |
+| E | C,D | Pending | Check legacy and current copies, malformed configs and duplicate IDs; verify restart |
+| F | E | Pending | Same JAR on both dedicated servers; two players, distinct inventories and XP, travel both ways, stop/restart, reconnect and compare; test non-OP denial |
+| G | F | Pending | Check normal/flat/void/nether/end, markers across restart, time, info, gamerules, difficulty, spawn, portals, confirmed deletion and recreation |
+| H | G | Pending | Publish candidate artifact and SHA-256, install/upgrade/rollback instructions, logs, limitations and commit references |
+
+Run focused checks per change. Reserve the full matrix for closure. A green build
+does not pass F–H. Restore a stopped server's entire backup (including config,
+player data and old binaries) rather than downgrading a converted world.
+
+## Evidence
+
+- [Mojang manifest](https://piston-meta.mojang.com/mc/game/version_manifest_v2.json): 26.4 release, 2026-12-08.
+- [NeoForge Maven](https://maven.neoforged.net/releases/net/neoforged/neoforge/maven-metadata.xml):
+  POMs for `26.4.0.0-beta` and `26.4.0.34-beta` both require NeoForm `26.4-1`;
+  `26.4.1.3-beta` requires `26.4.1-1` and is not a test target.
+- [Official MDK](https://github.com/NeoForgeMDKs/MDK-26.4-ModDevGradle):
+  Gradle 9.2.1, ModDevGradle 2.0.150, Java 25 (local Temurin 25.0.5).
+  Compile against the minimum. Runtime NeoForge `[26.4.0.0-beta,)`, Minecraft `[26.4]`.
