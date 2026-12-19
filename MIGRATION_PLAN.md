@@ -95,7 +95,25 @@ use offline identities for isolated loopback tests only; never expose them publi
 Two vanilla clients hit `Duplicate handler name: neoforge:vanilla_filter` on
 second login on both loaders. Use NeoForge clients for this matrix.
 
-### Dedicated results — isolated saves, Java 25
+### RC2 — functional regressions, 2026-12-19
+
+Clean Java 25 build and all five smoke groups passed. Local JAR and both
+dedicated installations matched SHA-256
+`550b05e7a06debfcd7054f7cf0fa12b64c18a2167e016f5d92915e1f1f8da26d`.
+See the module README for reproduction steps and wand migration.
+
+- Both loaders: the configured portal above open water warned and redirected
+  to dry spawn in player_test. Starting separately underwater at (10.5, 38,
+  10.5), /mw spawn reached (-519.5, 66, 72.5) on solid ground. On .34, the
+  empty void refused survival entry; creative flight allowed setup.
+- Both: without OP the test player could not request a wand, refresh or
+  create a portal. On .0 the regular axe did not select; the marked wand
+  selected both corners. No third-party provider was installed.
+- Both: qa_flat stayed at 6000 while the overworld advanced 41 ticks.
+  After resuming and adding 200 ticks, qa_flat reached 6241. On .0 the
+  client now showed a bright daytime sky at Y −56. Sleep remains untested.
+
+### RC1 baseline — isolated saves, Java 25
 
 - Both servers (`26.4.0.0-beta`, `26.4.0.34-beta`), two NeoForge clients:
   after restart A was in `player_test` with three emeralds and XP 5 + 3 points;
@@ -128,6 +146,5 @@ second login on both loaders. Use NeoForge clients for this matrix.
   installations: `9dc4724f22fa81ded055e7ed58301eb2d531cfa3640f9b68d585f4fd7e222948`.
 
 **Before production:** validate a backed-up MCSquad copy, offline-player return
-after deletion, third-party permissions and player data, client sky rendering,
-sleep, wand selection by hand and safe survival spawns (especially void worlds).
+after deletion, third-party permissions and player data, sleep and modded hazards.
 No production save was opened. No stable release or merge.

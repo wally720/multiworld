@@ -34,6 +34,35 @@ file takes priority. If a world is missing, stop and inspect the logs; **do not
 recreate it over its existing folder**. To roll back, restore the entire untouched
 backup with its original binaries. Never open a converted save with an older server.
 
+## RC2 travel, permissions and clock checks
+
+Replace the previous JAR, do not install both. Existing wooden axes are no
+longer wands. Obtain a marked one with `/mw portal wand`. Select corners with
+left/right click; changing dimension or leaving clears the selection.
+The wand, create/refresh and remove actions use `multiworld.portal.wand`,
+`multiworld.portal.create` and `multiworld.portal.remove` respectively.
+Grant both wand and create for portal builders. Selection limits for new
+portals: 128 blocks per axis, 4096 total. Test provider-specific policies
+on the intended server before granting access.
+
+Regression checklist on disposable worlds:
+
+1. With a normal wooden axe, clicks must not select corners. With the marked
+   wand, an authorized player should see position 1 and 2. Remove permissions
+   and verify wand, create, refresh and remove are denied.
+2. Set a spawn on dry solid terrain. Move several hundred blocks beyond view
+   distance, then run `/mw spawn`. Verify the destination with
+   `/data get entity @s Pos`. Unsafe destinations must not silently succeed.
+3. Configure a test portal over deep water, away from shore. Check for a
+   warning and a dry landing near the destination world's spawn. If neither
+   exit nor spawn is safe the portal should refuse travel. Use creative for
+   initial setup of a completely empty void world; build a platform before
+   sending survival players there.
+4. In a flat world at Y −56, run `/mw gamerule minecraft:advance_time false`
+   and `/mw time set noon`. Check for daylight and repeat `/mw time query daytime`
+   after several seconds. Expect 6000 while `/mw time query daytime minecraft:overworld`
+   advances. Re-enable the rule and verify the clock resumes.
+
 ## Two-player restart acceptance test
 
 Run this matrix separately on both versions. These are **expected results**, not

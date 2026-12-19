@@ -5,7 +5,7 @@ plugins {
 
 java.toolchain.languageVersion = JavaLanguageVersion.of(25)
 group = 'me.isaiah.mods'
-version = '1.14.2-rc.1'
+version = '1.14.2-rc.2'
 
 // Reuse the 26.x Mojmap branches without loading the Fabric build.
 apply from: '../../build.gradle'
