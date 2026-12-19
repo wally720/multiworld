@@ -1,6 +1,9 @@
 # Multiworld · NeoForge 26.4
 
-**Not a release.** Work on `migration/Neo26.4` only. No merge, production saves or stable publication.
+**Blocked at dedicated-server startup.** [Branch](https://github.com/wally720/multiworld/tree/migration/Neo26.4)
+· [Commits](https://github.com/wally720/multiworld/compare/ce7f397...migration/Neo26.4)
+· [Installation, rollback and two-player test](neoforge/Multiworld-NeoForged-26.4/README.md).
+No merge, production saves or stable publication.
 
 ## Baseline and audit
 
@@ -39,7 +42,7 @@ Assume one server thread, multiple players and dimensions. Inspect these boundar
 | C | B | Compiled only `daa2c5a`, `676dfe0`, `6a1d5d5` | Native rules, commands, lifecycle, permissions, wand and dimension-aware portal destination hook. Verify in game |
 | D | B | Compiled only `676dfe0` | Native seeded stems, level map, tickets, rules, difficulty, spawn, travel, unload and removal. `compileJava` passed on minimum |
 | E | C,D | Partial `58a2177`, `51dc4d9` | Config self-test passed. Verify both layouts and duplicate handling with a real restart |
-| F | E | Pending | Same JAR on both dedicated servers; two players, distinct inventories and XP, travel both ways, stop/restart, reconnect and compare; test non-OP denial |
+| F | E | Blocked | Same JAR detected on both dedicated servers; EULA stops startup. Two-player travel, inventory/XP, restart, reconnect and non-OP denial not run |
 | G | F | Pending | Check normal/flat/void/nether/end, markers across restart, time, info, gamerules, difficulty, spawn, portals, confirmed deletion and recreation |
 | H | G | Partial `023b782` | Branch-only CI uploads test JAR and SHA-256. No release until runtime matrix passes |
 
@@ -67,3 +70,40 @@ player data and old binaries) rather than downgrading a converted world.
 - `gradlew smokeTest`: passed configuration checks, protected IDs, invalid paths
   and `e:` / `w:` destination parsing. Startup no longer rewrites custom translations;
   checked by comparing an isolated `i18n.yml` byte-for-byte. Does not launch Minecraft.
+
+## Test report — 2026-12-19
+
+`445c448` preserves translations. `6d3483d` normalizes packaged resources.
+Local `gradlew.bat clean build` passed: 8 executed tasks, four smoke check groups.
+No JUnit tests were discovered. [GitHub Actions on Linux](https://github.com/wally720/multiworld/actions/runs/50533356692)
+passed; the [downloaded test artifact](https://github.com/wally720/multiworld/actions/runs/50533356692/artifacts/17327569300)
+was hashed independently and matched the local Windows build byte-for-byte.
+
+Local file: `Multiworld-NeoForged-26.4-1.14.2-rc.1.jar`.
+SHA-256: `57a67891841b0a25cbba6dd5d6265d84402c68e7029110210860efdae87dbdbf`.
+
+| Dedicated installation | JAR digest | FML discovery | Server ready |
+|---|---|---|---|
+| `26.4.0.0-beta` | matches | `Multiworld 1.14.2-rc.1 (multiworld)` | No, exit 1 |
+| `26.4.0.34-beta` | matches | `Multiworld 1.14.2-rc.1 (multiworld)` | No, exit 1 |
+
+Reproduce from the repository root in PowerShell, once per version:
+
+```powershell
+$v = '26.4.0.0-beta' # then 26.4.0.34-beta
+Push-Location "run/server-$v"
+try { java "@libraries/net/neoforged/neoforge/$v/win_args.txt" nogui }
+finally { Pop-Location }
+```
+
+Both `logs/latest.log` files report `You need to agree to the EULA in order to run the server.`
+Both generated `eula.txt` files remain `eula=false`. Only the operator can accept.
+The two local 26.4 client instances attempted loopback connections with no server
+listening. No login or functional test passed. The ignored `run/` installations
+use offline identities for isolated loopback tests only; never expose them publicly.
+
+**Open risks:** cross-version terrain and player data, live dimension discovery by
+connected clients, portal mixin application, unload and delete, third-party permission
+providers (including CyberPerms), and client time synchronization are not verified.
+26.4 `ServerLevel.clockManager()` delegates to the server; do not assume isolated
+time changes. No real-world upgrade, modpack, or production validation has run.

@@ -1,0 +1,68 @@
+# Multiworld for Minecraft Java 26.4 — test build
+
+**Do not use on a production save.** The loader has detected the mod on both
+test targets. Neither dedicated server has passed the Minecraft EULA gate.
+See [migration status](../../MIGRATION_PLAN.md) before upgrading.
+
+## Build and install
+
+1. Install a 64-bit JDK 25. In this directory run `./gradlew clean build`
+   (`.\gradlew.bat clean build` on Windows). The root wrapper builds Fabric.
+2. Check the JAR under `build/libs`. For a downloaded [CI artifact](https://github.com/wally720/multiworld/actions/workflows/neoforge-26.4.yml),
+   extract it and compare `Get-FileHash *.jar -Algorithm SHA256` with `SHA256SUMS`.
+3. Use the [official installer](https://maven.neoforged.net/releases/net/neoforged/neoforge/)
+   in a new folder: `java -jar neoforge-26.4.0.0-beta-installer.jar --installServer`.
+   Use `26.4.0.34-beta` in a separate folder for the second test. Both use **26.4**,
+   not 26.4.1. Never mix the two server directories.
+4. Put only the new Multiworld JAR in `mods/`. Do not install the Fabric bundle
+   or a separate Fantasy copy. Set `server-ip=127.0.0.1` in `server.properties`
+   for local tests. Start `run.bat nogui` or `./run.sh nogui` inside that folder.
+   The operator must review the [Minecraft EULA](https://aka.ms/MinecraftEULA)
+   and decide whether to accept it before the server can start.
+
+## Upgrade a copy, not the original
+
+Stop the old server. Back up the **whole** server directory, including the
+configured save, `config/multiworld`, player data, mods and server properties.
+Verify that the backup restores on the old installation. Copy the save and
+configuration together into an isolated test installation and match `level-name`.
+Do not reuse production ports, links to live files, or external mod databases.
+
+Compare `mw list` with the original. Check the dimension-local `multiworld-world.yml`
+and legacy `config/multiworld/worlds/<namespace>/<path>.yml`. The dimension-local
+file takes priority. If a world is missing, stop and inspect the logs; **do not
+recreate it over its existing folder**. To roll back, restore the entire untouched
+backup with its original binaries. Never open a converted save with an older server.
+
+## Two-player restart acceptance test
+
+Run this matrix separately on both versions. These are **expected results**, not
+recorded passes. Keep both client identities unchanged across restarts.
+
+1. Connect A and B. Confirm B cannot create a world without permission. Grant
+   both test accounts operator access. From A, `/mw create player_test NORMAL -s=1234`.
+   Verify `/mw list` on both clients without reconnecting. Mark a block in the new world.
+2. In the console, substitute the actual player names and initialize distinct state:
+
+   ```text
+   clear A
+   clear B
+   give A minecraft:emerald 3
+   give B minecraft:lapis_lazuli 7
+   experience set A 5 levels
+   experience set A 3 points
+   experience set B 11 levels
+   experience set B 7 points
+   ```
+
+3. Both players run `/mw tp player_test`. Return B with `/mw tp minecraft:overworld`.
+   At each checkpoint record `data get entity A Inventory`, `experience query A levels`,
+   `experience query A points`, and `/mw list`; repeat for B. Confirm the same counts,
+   no duplication and distinct dimensions. Run `save-all flush` then `stop`.
+4. Restart, reconnect both, and compare the same data **before teleporting**.
+   A should be in `player_test` and B in the overworld. Check the marker and
+   exchange worlds. Recheck inventory and XP without granting anything again.
+5. Only on disposable copies: verify deletion refuses occupied and vanilla worlds.
+   After evacuation, confirm `mw delete player_test` twice within 20 seconds,
+   restart and verify absence. Recreate with the same seed and compare terrain.
+   There is no standalone regeneration command in the baseline.
