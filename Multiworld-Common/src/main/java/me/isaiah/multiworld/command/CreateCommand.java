@@ -3,6 +3,10 @@ package me.isaiah.multiworld.command;
 import static me.isaiah.multiworld.MultiworldMod.message;
 
 import java.io.File;
+import java.io.IOException;
+import java.nio.file.FileAlreadyExistsException;
+import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.Locale;
@@ -177,8 +181,18 @@ public class CreateCommand implements Command {
         	
         }
         
-        // createConfigAndWorld(String id, String dimStr, Identifier dimId, ChunkGenerator gen, Difficulty dif, long seed, String cgen) {
-        ServerLevel world = MultiworldMod.createConfigAndWorld(arg1, args[2], dim, gen, Difficulty.NORMAL, seed, customGen, dirMode);
+        if (gen == null) {
+            message(plr, "Invalid world generator: " + env);
+            return 0;
+        }
+        ServerLevel world;
+        try {
+            world = MultiworldMod.createConfigAndWorld(arg1, args[2], dim, gen, Difficulty.NORMAL, seed, customGen, dirMode);
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            LOGGER.warn("Cannot create world " + arg1, e);
+            message(plr, "&4Cannot create world: " + e.getMessage());
+            return 0;
+        }
         
         // make_config(MultiworldMod.new_id(arg1), args[2], seed, customGen);
         // ServerWorld world = MultiworldMod.create_world(arg1, dim, gen, Difficulty.NORMAL, seed);
@@ -264,52 +278,48 @@ public class CreateCommand implements Command {
      * Load an existing saved World from config (YAML) 
      */
 	public static void reinit_world_from_config(MinecraftServer mc, String id) {
-		File config_dir = new File("config");
-        config_dir.mkdirs();
-		
-		String[] spl = id.split(":");
-        
-        File cf = new File(config_dir, "multiworld"); 
-        cf.mkdirs();
-
-        File worlds = new File(cf, "worlds");
-        worlds.mkdirs();
-
-        File namespace = new File(worlds, spl[0]);
-        namespace.mkdirs();
-        
-        // Check if World data exists
-        if (!checkIfWorldExists(id)) {
-        	return;
-        }
-
-        File wc = new File(namespace, spl[1] + ".yml");
-        FileConfiguration config;
         try {
-			if (!wc.exists()) {
-				wc.createNewFile();
+			Identifier worldId = MultiworldMod.new_id(id);
+			validateWorldId(worldId);
+			Path legacy = legacyConfigPath(worldId);
+			checkContainedPath(Utils.getWorldStoragePath().toAbsolutePath().normalize(),
+					Utils.getWorldDirectory(worldId).toAbsolutePath().normalize());
+			if (!Files.isRegularFile(legacy, LinkOption.NOFOLLOW_LINKS) || !checkIfWorldExists(id)) {
+				return;
 			}
-            config = new FileConfiguration(wc);
+			if (Files.exists(Utils.getWorldDirectory(worldId).resolve(Utils.WORLD_YML_NAME), LinkOption.NOFOLLOW_LINKS)) {
+				LOGGER.warn("Ignoring legacy config in favor of dimension metadata for {}", id);
+				return;
+			}
+			FileConfiguration config = new FileConfiguration(legacy.toFile());
 
-			// Skip empty/incomplete legacy world configs (e.g. a stale, blank yml): nothing to load.
-			if (!config.is_set("environment")) {
-				LOGGER.warn("Skipping incomplete legacy world config: " + wc.getPath());
+			if (config.hasUnsupportedSyntax() || !(config.getObject("environment") instanceof String)
+					|| config.getString("environment").trim().isEmpty()) {
+				LOGGER.warn("Skipping incomplete legacy world config: " + legacy);
 				return;
 			}
 
 			String env = config.getString("environment");
 
-			long seed = 0;
+			long seed;
 			if (config.is_set("seed")) {
-				try {
-					seed = config.getLong("seed");
-				} catch (Exception e) {
-					try { seed = config.getInt("seed"); } catch (Exception ignore) { /* keep default 0 */ }
+				Object savedSeed = config.getObject("seed");
+				if (!(savedSeed instanceof Integer) && !(savedSeed instanceof Long)) {
+					LOGGER.warn("Skipping legacy world {} with an invalid seed", id);
+					return;
 				}
+				seed = config.getLong("seed");
+			} else {
+				LOGGER.warn("Skipping legacy world {} without a seed", id);
+				return;
 			}
 
 			ChunkGenerator gen = get_chunk_gen(mc, env);
 		    Identifier dim = get_dim_id(env);
+		    if (dim == null && gen == null) {
+				LOGGER.warn("Skipping legacy world {} with an unknown environment: {}", id, env);
+				return;
+		    }
 		    
 		    if (null == dim) {
 		    	dim = Util.OVERWORLD_ID;
@@ -336,7 +346,8 @@ public class CreateCommand implements Command {
         		if (null != gen1) {
         			gen = gen1;
         		} else {
-        			System.out.println("Invalid ChunkGenerator: \"" + cg + "\"");
+                    LOGGER.warn("Skipping {}: unknown generator {}", id, cg);
+                    return;
         		}
 			}
 
@@ -347,7 +358,7 @@ public class CreateCommand implements Command {
 			reinitWorldGamerules(config, world);
 			
         } catch (Exception e) {
-            e.printStackTrace();
+            LOGGER.warn("Could not load legacy world " + id, e);
         }
 	}
 	
@@ -380,63 +391,12 @@ public class CreateCommand implements Command {
 					o = String.valueOf((Integer) o);
 				}
 				
-				gameruleCommand.set_gamerule_from_cfg(world, key, (String) o);
+				if (o instanceof String) {
+					gameruleCommand.set_gamerule_from_cfg(world, key, (String) o);
+				}
 			}
 		}
 	}
-	
-	/**
-	 * Saves the World Info to a YAML Config File, to be loaded by
-	 * {@link #reinit_world_from_config(MinecraftServer, String)}
-	 * on next server start.
-	 */
-	private static void make_config(ServerLevel w, String dim, long seed, String cgen) {
-		Identifier id = w.dimension().identifier();
-		make_config(id, dim, seed, cgen);
-	}
-	
-	/**
-	 * Saves the World Info to a YAML Config File, to be loaded by
-	 * {@link #reinit_world_from_config(MinecraftServer, String)}
-	 * on next server start.
-	 */
-	private static void make_config(Identifier id, String dim, long seed, String cgen) {
-        File config_dir = new File("config");
-        config_dir.mkdirs();
-        
-        File cf = new File(config_dir, "multiworld"); 
-        cf.mkdirs();
-
-        File worlds = new File(cf, "worlds");
-        worlds.mkdirs();
-
-        // Identifier id = w.getRegistryKey().getValue();
-        File namespace = new File(worlds, id.getNamespace());
-        namespace.mkdirs();
-
-        File wc = new File(namespace, id.getPath() + ".yml");
-        FileConfiguration config;
-        try {
-			if (!wc.exists()) {
-				wc.createNewFile();
-			}
-            config = new FileConfiguration(wc);
-			config.set("namespace", id.getNamespace());
-			config.set("path", id.getPath());
-			config.set("environment", dim);
-			config.set("seed", seed);
-			if (null != cgen && cgen.length() > 0) {
-				config.set("custom_generator", cgen);
-			}
-			
-			// New World Saver
-			config.set("isMultiworldWorld", true);
-			
-			config.save();
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
-    }
 	
 	/**
 	 * Saves the World Info to a YAML Config File, to be loaded by
@@ -444,27 +404,29 @@ public class CreateCommand implements Command {
 	 * on next server start.
 	 */
 	public static void makeConfigFile(Identifier id, String dim, long seed, String cgen, WorldFolderMode dirMode) {
-        File config_dir = new File("config");
-        config_dir.mkdirs();
-        
-        File cf = new File(config_dir, "multiworld"); 
-        cf.mkdirs();
-        
-        Path pDir = Utils.getWorldDirectory(id, dirMode);
-        
-        if (!pDir.toFile().exists()) {
-        	pDir.toFile().mkdirs();
-        }
-        
-    	Path pYml = pDir.resolve(Utils.WORLD_YML_NAME);
-
-        File wc = pYml.toFile();
-        FileConfiguration config;
+        validateWorldId(id);
         try {
-			if (!wc.exists()) {
-				wc.createNewFile();
+			Path directory = Utils.getWorldDirectory(id, dirMode).toAbsolutePath().normalize();
+			Path metadata = directory.resolve(Utils.WORLD_YML_NAME);
+			checkContainedPath(Utils.getWorldStoragePath().toAbsolutePath().normalize(), metadata);
+			for (var key : MultiworldMod.mc.levelKeys()) {
+				if (key.identifier().equals(id)) {
+					throw new FileAlreadyExistsException(id.toString());
+				}
 			}
-            config = new FileConfiguration(wc);
+			if (!Files.notExists(legacyConfigPath(id), LinkOption.NOFOLLOW_LINKS)
+					|| !Files.notExists(metadata, LinkOption.NOFOLLOW_LINKS)) {
+				throw new FileAlreadyExistsException(id.toString());
+			}
+			if (!Files.notExists(directory, LinkOption.NOFOLLOW_LINKS)) {
+				try (var entries = Files.list(directory)) {
+					if (entries.findAny().isPresent()) {
+						throw new FileAlreadyExistsException(id.toString());
+					}
+				}
+			}
+			Files.createDirectories(directory);
+			FileConfiguration config = new FileConfiguration(metadata.toFile());
 			config.set("namespace", id.getNamespace());
 			config.set("path", id.getPath());
 			config.set("environment", dim);
@@ -478,10 +440,47 @@ public class CreateCommand implements Command {
 			// New World Saver
 			config.set("isMultiworldWorld", true);
 			
-			config.save();
-        } catch (Exception e) {
-            e.printStackTrace();
+			config.saveNew();
+        } catch (FileAlreadyExistsException e) {
+            throw new IllegalArgumentException("World or world metadata already exists: " + id, e);
+        } catch (IOException | UnsupportedOperationException e) {
+            throw new IllegalStateException("Could not save metadata for " + id, e);
         }
     }
+
+	public static void validateWorldId(Identifier id) {
+		if (id == null || id.equals(Util.OVERWORLD_ID) || id.equals(Util.THE_NETHER_ID) || id.equals(Util.THE_END_ID)) {
+			throw new IllegalArgumentException("Invalid world identifier");
+		}
+		for (String segment : (id.getNamespace() + "/" + id.getPath()).split("/", -1)) {
+			if (segment.isEmpty() || segment.equals(".") || segment.equals("..")
+					|| (File.separatorChar == '\\' && (segment.endsWith(".")
+					|| segment.matches("(con|prn|aux|nul|com[0-9]|lpt[0-9])(\\..*)?")))) {
+				throw new IllegalArgumentException("Invalid world path: " + id);
+			}
+		}
+	}
+
+	private static Path legacyConfigPath(Identifier id) throws IOException {
+		Path config = new File("config").toPath().toAbsolutePath();
+		Path legacy = config.resolve("multiworld").resolve("worlds")
+				.resolve(id.getNamespace()).resolve(id.getPath() + ".yml");
+		checkContainedPath(config, legacy);
+		return legacy;
+	}
+
+	private static void checkContainedPath(Path root, Path path) throws IOException {
+		if (!path.startsWith(root) || !path.equals(path.normalize()) || path.equals(root)) {
+			throw new IOException("Invalid metadata path: " + path);
+		}
+		for (Path current = path; ; current = current.getParent()) {
+			if (Files.isSymbolicLink(current)) {
+				throw new IOException("Symbolic link in world path: " + current);
+			}
+			if (current.equals(root)) {
+				return;
+			}
+		}
+	}
 
 }

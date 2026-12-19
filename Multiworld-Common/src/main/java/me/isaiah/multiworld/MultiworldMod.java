@@ -142,12 +142,16 @@ public class MultiworldMod {
 			File folder = new File(cfg_folder, "multiworld");
 			File worlds = new File(folder, "worlds");
 			if (worlds.exists()) {
-				for (File f : worlds.listFiles()) {
-					if (f.getName().equals("minecraft")) {
+				File[] namespaces = worlds.listFiles(File::isDirectory);
+				if (namespaces == null) throw new IllegalStateException("Cannot read " + worlds);
+				for (File f : namespaces) {
+					if (f.getName().equals("minecraft") || java.nio.file.Files.isSymbolicLink(f.toPath())) {
 						continue;
 					}
-					for (File fi : f.listFiles()) {
-						String id = f.getName() + ":" + fi.getName().replace(".yml", "");
+					File[] files = f.listFiles(file -> file.isFile() && file.getName().endsWith(".yml"));
+					if (files == null) throw new IllegalStateException("Cannot read " + f);
+					for (File fi : files) {
+						String id = f.getName() + ":" + fi.getName().substring(0, fi.getName().length() - 4);
 						LOGGER.info("Found legacy saved world " + id);
 						CreateCommand.reinit_world_from_config(mc, id);
 					}
@@ -223,6 +227,7 @@ public class MultiworldMod {
     public static void register_commands(CommandDispatcher<CommandSourceStack> dispatcher) {
     	dispatcher.register(literal(CMD)
     			.requires(source -> {
+                    if (source.getPlayer() == null) return permissionLevel(source, 1);
     				// #if mc182
     				// if (net.fabricmc.loader.api.FabricLoader.getInstance().isDevelopmentEnvironment()) return true;
     				// #endif
@@ -303,7 +308,7 @@ public class MultiworldMod {
         }
         
         // Debug
-        if (args[0].equalsIgnoreCase("debugtick")) {
+        if (args[0].equalsIgnoreCase("debugtick") && ALL) {
         	ServerLevel w = getWorldFor(plr);
         	Identifier id = w.dimension().identifier();
         	message(plr, "World ID: " + id.toString());

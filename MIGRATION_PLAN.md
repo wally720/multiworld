@@ -38,7 +38,7 @@ Assume one server thread, multiple players and dimensions. Inspect these boundar
 | B | A | Passed `2aec30f` | `wrapper processResources createMinecraftArtifacts`: 3 executed; inspected both ranges and expanded version in generated TOML |
 | C | B | In progress `daa2c5a` | Common commands compile with native rule decoding. Pending lifecycle, permissions, wand and portals |
 | D | B | Pending | Dynamic levels, seeds, generators, rules, difficulty, spawn, travel, storage and safe removal |
-| E | C,D | Pending | Check legacy and current copies, malformed configs and duplicate IDs; verify restart |
+| E | C,D | Partial `58a2177` | Config self-test passed. Verify both layouts and duplicate handling with a real restart |
 | F | E | Pending | Same JAR on both dedicated servers; two players, distinct inventories and XP, travel both ways, stop/restart, reconnect and compare; test non-OP denial |
 | G | F | Pending | Check normal/flat/void/nether/end, markers across restart, time, info, gamerules, difficulty, spawn, portals, confirmed deletion and recreation |
 | H | G | Pending | Publish candidate artifact and SHA-256, install/upgrade/rollback instructions, logs, limitations and commit references |

@@ -3,6 +3,7 @@ package me.isaiah.multiworld;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Path;
+import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -387,8 +388,11 @@ public class Utils {
  			return worldPaths;
  		}
  		
- 		for (File f : fold.listFiles()) {
- 			if (!f.isDirectory()) {
+        if (Files.isSymbolicLink(storage)) throw new IllegalStateException("Linked dimension root: " + storage);
+        File[] children = fold.listFiles();
+        if (children == null) throw new IllegalStateException("Cannot read " + storage);
+        for (File f : children) {
+            if (!f.isDirectory() || Files.isSymbolicLink(f.toPath())) {
  				continue;
  			}
 
@@ -397,7 +401,7 @@ public class Utils {
  			// File levelData = new File(f, "level.dat");
  			File multiworldConfig = new File(f, "multiworld-world.yml");
 
- 			if (/*levelData.exists() ||*/ multiworldConfig.exists()) {
+            if (Files.isRegularFile(multiworldConfig.toPath(), java.nio.file.LinkOption.NOFOLLOW_LINKS)) {
  				worldPaths.add(dirPath);
  				continue;
  			}
@@ -479,18 +483,17 @@ public class Utils {
         File wc = worldPath.resolve(WORLD_YML_NAME).toFile();// new File(namespace, spl[1] + ".yml");
         FileConfiguration config;
         try {
-			if (!wc.exists()) {
-				wc.createNewFile();
-			}
+            if (!Files.isRegularFile(wc.toPath(), java.nio.file.LinkOption.NOFOLLOW_LINKS)) return;
             config = new FileConfiguration(wc);
+            String id = optId.orElseGet(() -> config.getString("namespace") + ":" + config.getString("path"));
+            Identifier key = MultiworldMod.new_id(id);
+            CreateCommand.validateWorldId(key);
+            if (config.hasUnsupportedSyntax() || !worldPath.normalize().equals(getWorldDirectory(key).normalize())
+                    || !(config.getObject("seed") instanceof Integer || config.getObject("seed") instanceof Long)) {
+                throw new IllegalArgumentException("Invalid world metadata: " + wc);
+            }
 			String env = config.getString("environment");
-			long seed = 0;
-			
-			try {
-				seed = config.getLong("seed");
-			} catch (Exception e) {
-				seed = config.getInt("seed");
-			}
+            long seed = config.getLong("seed");
 
 			ChunkGenerator gen = CreateCommand.get_chunk_gen(mc, env);
 		    Identifier dim = CreateCommand.get_dim_id(env);
@@ -515,16 +518,11 @@ public class Utils {
         		if (null != gen1) {
         			gen = gen1;
         		} else {
-        			System.out.println("Invalid ChunkGenerator: \"" + cg + "\"");
+                    throw new IllegalArgumentException("Unknown generator: " + cg);
         		}
 			}
 			
-			String id = optId.orElseGet(() -> {
-				String namespace = config.getString("namespace");
-				String path = config.getString("path");
-				String savedId = namespace + ":" + path;
-				return savedId;
-			});
+            if (gen == null) throw new IllegalArgumentException("Unknown environment: " + env);
 
 			ServerLevel world = MultiworldMod.create_world(id, dim, gen, d, seed);
 
@@ -533,7 +531,7 @@ public class Utils {
 			CreateCommand.reinitWorldGamerules(config, world);
 			
         } catch (Exception e) {
-            e.printStackTrace();
+            MultiworldMod.LOGGER.error("Could not restore world from " + wc, e);
         }
 	}
 	
