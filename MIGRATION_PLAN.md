@@ -36,8 +36,8 @@ Assume one server thread, multiple players and dimensions. Inspect these boundar
 |---|---|---|---|
 | A | — | Audited `567dff2` | Inventory, version checks, risks above; review integration during port |
 | B | A | Passed `2aec30f` | `wrapper processResources createMinecraftArtifacts`: 3 executed; inspected both ranges and expanded version in generated TOML |
-| C | B | Partial `daa2c5a` | Native rules, commands, lifecycle, permissions and wand compile. Portal routing pending |
-| D | B | Compiled only | Native seeded stems, level map, tickets, rules, difficulty, spawn, travel, unload and removal. `compileJava` passed on minimum |
+| C | B | Compiled only `daa2c5a`, `676dfe0` | Native rules, commands, lifecycle, permissions, wand and dimension-aware portal destination hook. Verify in game |
+| D | B | Compiled only `676dfe0` | Native seeded stems, level map, tickets, rules, difficulty, spawn, travel, unload and removal. `compileJava` passed on minimum |
 | E | C,D | Partial `58a2177`, `51dc4d9` | Config self-test passed. Verify both layouts and duplicate handling with a real restart |
 | F | E | Pending | Same JAR on both dedicated servers; two players, distinct inventories and XP, travel both ways, stop/restart, reconnect and compare; test non-OP denial |
 | G | F | Pending | Check normal/flat/void/nether/end, markers across restart, time, info, gamerules, difficulty, spawn, portals, confirmed deletion and recreation |

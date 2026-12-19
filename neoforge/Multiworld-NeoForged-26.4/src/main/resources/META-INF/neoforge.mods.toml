@@ -9,6 +9,9 @@ displayName="Multiworld"
 authors="Isaiah"
 description="Create, manage and travel between worlds."
 
+[[mixins]]
+config="multiworld.mixins.json"
+
 [[dependencies.multiworld]]
 modId="neoforge"
 type="required"

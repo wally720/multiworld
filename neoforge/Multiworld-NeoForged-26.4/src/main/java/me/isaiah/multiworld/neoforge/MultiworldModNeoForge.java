@@ -42,6 +42,7 @@ public final class MultiworldModNeoForge extends Perm {
         bus.addListener((ServerStartingEvent event) -> MultiworldMod.on_server_started(event.getServer()));
         bus.addListener((ServerStoppedEvent event) -> {
             DeleteCommand.reset();
+            WandEventHandler.clearSelections();
             PortalCommand.KNOWN_PORTALS.clear();
             MultiworldMod.mc = null;
             MultiworldMod.setICreator(new NeoForgeWorldCreator());

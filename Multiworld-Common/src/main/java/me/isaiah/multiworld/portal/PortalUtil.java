@@ -11,7 +11,7 @@ import net.minecraft.world.level.block.state.BlockState;
 public class PortalUtil {
 
 	public static String extractIdentifier(String input) {
-	    if (!input.startsWith("e:")) return input;
+	    if (!input.startsWith("e:") && !input.startsWith("w:")) return input;
 
 	    String trimmed = input.substring(2); // remove "e:"
 	    String[] parts = trimmed.split(":");
