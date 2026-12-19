@@ -31,8 +31,7 @@ public class ConsoleCommand {
 
 		// Delete Command (Console Only)
 		if (args[0].equalsIgnoreCase("delete")) {
-			DeleteCommand.run(mc, source, args);
-			return 1;
+			return DeleteCommand.run(mc, source, args);
 		}
 
 		// TP Command

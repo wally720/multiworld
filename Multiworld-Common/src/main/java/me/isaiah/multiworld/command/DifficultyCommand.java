@@ -1,10 +1,10 @@
 package me.isaiah.multiworld.command;
 
 import java.io.IOException;
-import java.util.HashMap;
 
 import me.isaiah.multiworld.I18n;
 import me.isaiah.multiworld.MultiworldMod;
+import me.isaiah.multiworld.Utils;
 import me.isaiah.multiworld.config.FileConfiguration;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -25,18 +25,17 @@ public class DifficultyCommand implements Command {
         // String a2 = args[2];
         
         if (args.length >= 3) {
-        	String a2 = args[2];
-        	
-        	HashMap<String,ServerLevel> worlds = new HashMap<>();
-            mc.levelKeys().forEach(r -> {
-                ServerLevel world = mc.getLevel(r);
-                worlds.put(r.identifier().toString(), world);
-            });
-
-            if (a2.indexOf(':') == -1) a2 = "multiworld:" + a2;
-
-            if (worlds.containsKey(a2)) {
-                w = worlds.get(a2);
+            String target = args[2].contains(":") ? args[2] : "multiworld:" + args[2];
+            w = null;
+            for (ServerLevel level : mc.getAllLevels()) {
+                if (level.dimension().identifier().toString().equals(target)) {
+                    w = level;
+                    break;
+                }
+            }
+            if (w == null) {
+                MultiworldMod.message(plr, "Unknown world: " + target);
+                return 0;
             }
         }
 
@@ -52,16 +51,24 @@ public class DifficultyCommand implements Command {
 			return 1;
 		}
 
-        MultiworldMod.get_world_creator().set_difficulty(w.dimension().identifier().toString(), d);
-
+        String id = w.dimension().identifier().toString();
+        Difficulty previous = w.getDifficulty();
         try {
-			FileConfiguration config = Util.get_config(w);
-			config.set("difficulty", a1);
-			config.save();
-		} catch (IOException e) {
-			// TODO Auto-generated catch block
-			e.printStackTrace();
-		}
+            MultiworldMod.get_world_creator().set_difficulty(id, d);
+            try {
+                FileConfiguration config = Utils.getConfigOrNull(w.dimension().identifier());
+                if (config == null) config = Util.get_config(w);
+                config.set("difficulty", a1);
+                config.save();
+            } catch (IOException e) {
+                MultiworldMod.get_world_creator().set_difficulty(id, previous);
+                throw e;
+            }
+        } catch (IOException | IllegalStateException | IllegalArgumentException e) {
+            MultiworldMod.LOGGER.warn("Cannot change difficulty for " + id, e);
+            MultiworldMod.message(plr, "Cannot change difficulty for " + id);
+            return 0;
+        }
         MultiworldMod.message(plr, "[&cMultiworld&r]: Difficulty of world '" + w.dimension().identifier().toString() + "' is now set to: " + a1);
         return 1;
     }

@@ -64,9 +64,13 @@ public class WandEventHandler {
     private static void setPosition(Player player, BlockPos pos, int index) {
         UUID uuid = player.getUUID();
         Object[] positions = playerPositions.getOrDefault(uuid, new Object[3]);
+        if (positions[0] != MultiworldMod.getWorldFor(player)) positions = new Object[3];
         positions[index] = pos;
         playerPositions.put(uuid, positions);
         
+        // #if mc263
+        // positions[0] = MultiworldMod.getWorldFor(player);
+        // #else
         try {
         	positions[0] = MultiworldMod.getWorldFor(player);
         } catch (NoSuchMethodError err) {
@@ -80,12 +84,21 @@ public class WandEventHandler {
         	}
         }
 
+        // #endif
         // TODO: Make less annoying
         // message(player, "&9[MultiworldPortals]&a📍&r Position " + index + " set to: " + pos.toShortString());
     }
 
     public static Object[] getWandPositions(UUID playerId) {
         return playerPositions.getOrDefault(playerId, new Object[3]);
+    }
+
+    public static void clearSelection(UUID playerId) {
+        playerPositions.remove(playerId);
+    }
+
+    public static void clearSelections() {
+        playerPositions.clear();
     }
     
     public static Object[] getWandPositionsOrNull(UUID playerId) {

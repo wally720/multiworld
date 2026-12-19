@@ -1,0 +1,6 @@
+{
+  "required": true,
+  "package": "me.isaiah.multiworld.neoforge.mixin",
+  "mixins": ["NetherPortalBlockMixin", "PlayerClockMixin", "SleepClockMixin"],
+  "injectors": { "defaultRequire": 1 }
+}

@@ -10,7 +10,6 @@ import static net.minecraft.commands.Commands.argument;
 import static net.minecraft.commands.Commands.literal;
 
 import java.io.File;
-import java.io.IOException;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
@@ -98,7 +97,7 @@ public class MultiworldMod {
 
     public static ServerLevel createConfigAndWorld(String id, String dimStr, Identifier dimId, ChunkGenerator gen, Difficulty dif, long seed, String cgen, WorldFolderMode dirMode) {
     	// CreateCommand.make_config(new_id(id), dimStr, seed, cgen);
-    	CreateCommand.makeConfigFile(new_id(id), dimStr, seed, cgen, dirMode);
+        CreateCommand.makeConfigFile(new_id(id), dimStr, seed, cgen, dirMode, dif);
     	return world_creator.create_world(id, dimId, gen, dif, seed);
     }
     
@@ -114,11 +113,6 @@ public class MultiworldMod {
     public static void init() {
     	// Load Translations
     	I18n.loadConfig();
-    	try {
-			I18n.save();
-		} catch (IOException e) {
-			e.printStackTrace();
-		}
 
     	LOGGER.info("Multiworld Mod Init");
 
@@ -142,12 +136,16 @@ public class MultiworldMod {
 			File folder = new File(cfg_folder, "multiworld");
 			File worlds = new File(folder, "worlds");
 			if (worlds.exists()) {
-				for (File f : worlds.listFiles()) {
-					if (f.getName().equals("minecraft")) {
+				File[] namespaces = worlds.listFiles(File::isDirectory);
+				if (namespaces == null) throw new IllegalStateException("Cannot read " + worlds);
+				for (File f : namespaces) {
+					if (f.getName().equals("minecraft") || java.nio.file.Files.isSymbolicLink(f.toPath())) {
 						continue;
 					}
-					for (File fi : f.listFiles()) {
-						String id = f.getName() + ":" + fi.getName().replace(".yml", "");
+					File[] files = f.listFiles(file -> file.isFile() && file.getName().endsWith(".yml"));
+					if (files == null) throw new IllegalStateException("Cannot read " + f);
+					for (File fi : files) {
+						String id = f.getName() + ":" + fi.getName().substring(0, fi.getName().length() - 4);
 						LOGGER.info("Found legacy saved world " + id);
 						CreateCommand.reinit_world_from_config(mc, id);
 					}
@@ -216,37 +214,26 @@ public class MultiworldMod {
     	"multiworld.info",
     	"multiworld.tp",
     	"multiworld.create",
-    	"multiworld.portal"
+        "multiworld.portal",
+        "multiworld.portal.create",
+        "multiworld.portal.wand",
+        "multiworld.portal.remove"
     };
     
+    public static boolean canUseCommands(CommandSourceStack source) {
+        if (permissionLevel(source, 1)) return true;
+        ServerPlayer player = source.getPlayer();
+        if (player == null) return false;
+        for (String permission : perms_list) {
+            if (Perm.has(player, permission)) return true;
+        }
+        return false;
+    }
+
     // On command register
     public static void register_commands(CommandDispatcher<CommandSourceStack> dispatcher) {
     	dispatcher.register(literal(CMD)
-    			.requires(source -> {
-    				// #if mc182
-    				// if (net.fabricmc.loader.api.FabricLoader.getInstance().isDevelopmentEnvironment()) return true;
-    				// #endif
-
-    				try {
-    					boolean has = Perm.has(get_player(source), "multiworld.cmd") ||
-    							Perm.has(get_player(source), "multiworld.admin") || permissionLevel(source, 1);
-
-    					if (has) {
-    						return has;
-    					}
-
-    					for (String perm : perms_list) {
-    						if (Perm.has(get_player(source), perm)) {
-    							// Has Permission for at least one sub-command.
-    							return true;
-    						}
-    					}
-    					return has;
-    				} catch (Exception e) {
-    					e.printStackTrace();
-    					return permissionLevel(source, 1);
-    				}
-    			}) 
+                .requires(MultiworldMod::canUseCommands)
     			.executes(ctx -> {
     				return broadcast(ctx.getSource(), ChatFormatting.AQUA, null);
     			})
@@ -303,7 +290,7 @@ public class MultiworldMod {
         }
         
         // Debug
-        if (args[0].equalsIgnoreCase("debugtick")) {
+        if (args[0].equalsIgnoreCase("debugtick") && ALL) {
         	ServerLevel w = getWorldFor(plr);
         	Identifier id = w.dimension().identifier();
         	message(plr, "World ID: " + id.toString());
@@ -405,7 +392,12 @@ public class MultiworldMod {
         
         // Help Command
         if (args[0].equalsIgnoreCase("portal")) {
-        	if (!(ALL || Perm.has(plr, "multiworld.portal"))) {
+            boolean subcommand = args.length > 1 && (
+                    ("wand".equalsIgnoreCase(args[1]) && Perm.has(plr, "multiworld.portal.wand"))
+                    || ("remove".equalsIgnoreCase(args[1]) && Perm.has(plr, "multiworld.portal.remove"))
+                    || (("create".equalsIgnoreCase(args[1]) || "refresh".equalsIgnoreCase(args[1]))
+                            && Perm.has(plr, "multiworld.portal.create")));
+            if (!(ALL || subcommand || Perm.has(plr, "multiworld.portal"))) {
                 message(plr, "No permission! Missing permission: multiworld.portal");
                 return 1;
             }

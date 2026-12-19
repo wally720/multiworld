@@ -31,7 +31,7 @@ public class I18n {
 	// Messages
 	private static final String DEF_TELEPORTING = "&6Teleporting...";
 	private static final String DEF_NULL_SPAWN = "&4Error: null getSpawnPos";
-	private static final String DEF_USAGE_CREATE = "Usage: /mv create <id> <env> [-g=<gen> -s=<seed>]";
+	private static final String DEF_USAGE_CREATE = "Usage: /mw create <id> <env> [-g=<gen> -s=<seed>]";
 	private static final String DEF_CREATED_WORLD = "&aCreated world with id: ";
 	private static final String DEF_CMD_PORTAL_USAGE = "&4Usage: /mw portal <subcommand> [arguments]";
 	private static final String DEF_CMD_PORTAL_USAGE_CREATE = "&4Usage: /mw portal create <name> <destination>";

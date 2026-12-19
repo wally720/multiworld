@@ -27,7 +27,7 @@ public class Configuration {
     /**
      */
     public <T> T getOrDefault(String key, T defaul) {
-        return (T) (Object)contentMap.get(key);
+        return (T) contentMap.getOrDefault(key, defaul);
     }
 
     /**
@@ -105,7 +105,7 @@ public class Configuration {
      */
 	public boolean hasSection(String sect) {
 		for (String s : contentMap.keySet()) {
-			if (s.startsWith(sect)) {
+            if (s.startsWith(sect + ".")) {
 				return true;
 			}
 		}
@@ -116,17 +116,10 @@ public class Configuration {
 	    LinkedHashMap<String, Object> contentMapSection = new LinkedHashMap<>();
 	    
 	    for (Map.Entry<String, Object> entry : contentMap.entrySet()) {
-	        if (entry.getKey().startsWith(sect)) {
-	        	
-	        	if (entry.getKey().startsWith(sect)) {
-
-	        		if (entry.getKey().indexOf('.') == -1) {
-	        			continue;
-	        		}
-	        		
-	        		String key2 =  entry.getKey().split(Pattern.quote("."))[1].split(Pattern.quote("."))[0];
-	        		contentMapSection.put(key2, entry.getValue());
-	        	}
+            if (entry.getKey().startsWith(sect + ".")) {
+                String key = entry.getKey().substring(sect.length() + 1);
+                String child = key.split(Pattern.quote("."), 2)[0];
+                contentMapSection.put(child, entry.getValue());
 	        }
 	    }
 	    

@@ -67,12 +67,7 @@ public class Portal {
 	public Portal(String name, String owner, Identifier worldId, String destination, String location) {
 		this(name, owner, worldId, destination);
 
-		try {
-			this.locationFromString(location);
-		} catch (ArrayIndexOutOfBoundsException e) {
-			MultiworldMod.LOGGER.info("Oops!");
-			e.printStackTrace();
-		}
+		this.locationFromString(location);
 		
 	}
 
@@ -154,6 +149,7 @@ public class Portal {
             
             int loaded = 0;
             for (String name : keys) {
+                try {
             	
         		String prefix = "portals." + name;
             	
@@ -164,13 +160,17 @@ public class Portal {
         		
         		Identifier worldIn = MultiworldMod.new_id(world);
         		
-        		Portal p = new Portal(name, owner, worldIn, dest, location);
+                if (worldIn == null || dest == null || dest.isBlank()) throw new IllegalArgumentException("Missing portal endpoint");
+                Portal p = new Portal(name, owner, worldIn, dest, location);
         		
         		// Refresh Portal Frame
-        		p.buildPortalArea(p.getMinPos(), p.getMaxPos(), p.getOriginWorld());
+                if (p.getOriginWorld() != null) p.refreshPortalArea();
         		
             	PortalCommand.addKnownPortal(name, p);
             	loaded += 1;
+                } catch (IllegalArgumentException | NullPointerException | IndexOutOfBoundsException e) {
+                    MultiworldMod.LOGGER.warn("Skipping malformed portal " + name, e);
+                }
             }
             return loaded;
         } catch (Exception e) {
@@ -283,10 +283,6 @@ public class Portal {
 			return SpawnCommand.getSpawn(this.getDestWorld());
 		}
 		
-		if (start.equalsIgnoreCase("w")) {
-			return SpawnCommand.getSpawn(this.getDestWorld());
-		}
-		
 		if (start.equalsIgnoreCase("p")) {
 			Portal pp = PortalCommand.getKnownPortal( name.split(Pattern.quote("p:"))[1] );
 			if (null != pp) {
@@ -295,7 +291,7 @@ public class Portal {
 		        	    ? Direction.Axis.X
 		        	    : Direction.Axis.Z;
 			
-				BlockPos cen = PortalUtil.findSafeExit(pp.getDestWorld(), pp.getCenterExit(), 2, getMaxY(4));
+				BlockPos cen = PortalUtil.findSafeExit(pp.getOriginWorld(), pp.getCenterExit(), 2, pp.getMaxY(4));
 				if (axis == Axis.X) {
 					cen = cen.offset(0, 0, 2);
 				} else {
@@ -306,7 +302,7 @@ public class Portal {
 			}
 		}
 		
-		if (start.equalsIgnoreCase("e")) {
+		if (start.equalsIgnoreCase("e") || start.equalsIgnoreCase("w")) {
 			// World+Location
 			for (int i = 0; i < spl.length; i++) {
 				String vall = spl[i];
@@ -338,7 +334,7 @@ public class Portal {
 			if (null != pp) return pp.getOriginWorldId().toString();
 		}
 		
-		if (name.startsWith("e:")) {
+		if (name.startsWith("e:") || name.startsWith("w:")) {
 			name = PortalUtil.extractIdentifier(name);
 		}
 
@@ -360,7 +356,7 @@ public class Portal {
 			}
 		}
 		
-		if (name.startsWith("e:")) {
+		if (name.startsWith("e:") || name.startsWith("w:")) {
 			name = PortalUtil.extractIdentifier(name);
 		}
 		
@@ -440,7 +436,8 @@ public class Portal {
 	}
 	
 	public void refreshPortalArea() {
-		this.buildPortalArea(this.getMinPos(), this.getMaxPos(), this.getOriginWorld());
+		ServerLevel world = getOriginWorld();
+		if (world != null) buildPortalArea(getMinPos(), getMaxPos(), world);
 	}
 	
 	public void buildPortalArea(BlockPos pos1, BlockPos pos2, ServerLevel world) {

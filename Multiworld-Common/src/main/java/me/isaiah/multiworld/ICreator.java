@@ -28,7 +28,11 @@ public interface ICreator {
 
 	/**
 	 */
-	public BlockPos get_pos(double x, double y, double z);
+    default Difficulty newWorldDifficulty() {
+        return Difficulty.NORMAL;
+    }
+
+    public BlockPos get_pos(double x, double y, double z);
 
 	/**
 	 */

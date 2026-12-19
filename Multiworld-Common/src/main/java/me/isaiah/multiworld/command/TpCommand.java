@@ -33,6 +33,7 @@ public class TpCommand implements Command {
 
         	String target = args[2];
         	plr = mc.getPlayerList().getPlayerByName(target);
+            if (plr == null) return 0;
         }
 
         if (worlds.containsKey(arg1)) {
@@ -73,6 +74,9 @@ public class TpCommand implements Command {
             // Send Teleporting Message
             I18n.message(plr, I18n.TELEPORTING);
 
+            if (MultiworldMod.get_world_creator() instanceof SpawnCommand.SafeTravel travel) {
+                return travel.travel(plr, w, sp) ? 1 : 0;
+            }
             sp = findSafePos(w, sp);
 
             // TeleportTarget target = new TeleportTarget(new Vec3d(sp.getX(), sp.getY(), sp.getZ()), new Vec3d(0, 0, 0), 0f, 0f);
@@ -82,7 +86,8 @@ public class TpCommand implements Command {
             
             return 1;
         }
-        return 1;
+        MultiworldMod.message(plr, "Unknown world: " + arg1);
+        return 0;
     }
     
     /**
@@ -101,18 +106,14 @@ public class TpCommand implements Command {
 
     private static BlockPos findSafePos(ServerLevel w, BlockPos sp) {
         BlockPos pos = sp;
-        while (w.getBlockState(pos) != Blocks.AIR.defaultBlockState()) {
+        while (!w.isOutsideBuildHeight(pos) && !w.getBlockState(pos).isAir()) {
             pos = pos.offset(0, 1, 0);
         }
         
-        BlockPos under = pos.offset(0, -2, 0);
-        
-        while (under.getY() > -60 && w.getBlockState(under) == Blocks.AIR.defaultBlockState()) {
-        	pos = pos.offset(0, -1, 0);
-        	under = pos.offset(0, -1, 0);
+        while (!w.isOutsideBuildHeight(pos.below()) && w.getBlockState(pos.below()).isAir()) {
+            pos = pos.below();
         }
-        
-        return pos;
+        return w.isOutsideBuildHeight(pos.below()) ? sp : pos;
     }
 	
 	// getSpawnPos

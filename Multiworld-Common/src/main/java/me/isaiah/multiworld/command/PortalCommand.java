@@ -76,6 +76,10 @@ public class PortalCommand implements Command {
 		
 		// Refresh
 		if (args[1].equalsIgnoreCase("refresh")) {
+            if (!Perm.check(plr, "multiworld.portal.create")) {
+                message(plr, "Missing permission: multiworld.portal.create");
+                return 0;
+            }
 			if (args.length < 3) {
 				for (Portal p : KNOWN_PORTALS.values()) {
 					p.refreshPortalArea();
@@ -87,6 +91,7 @@ public class PortalCommand implements Command {
 			Portal p = KNOWN_PORTALS.getOrDefault(name, getPortalIgnoreCase(name));
 			if (null == p) {
 				message(plr, "&4Portal with the name " + name + " not found!");
+				return 0;
 			}
 			p.refreshPortalArea();
 		}
@@ -131,7 +136,7 @@ public class PortalCommand implements Command {
 		
 		// Portal Remove Command
 		if (args[1].equalsIgnoreCase("remove")) {
-			if (!Perm.has(plr, "multiworld.portal.remove")) {
+			if (!Perm.check(plr, "multiworld.portal.remove")) {
 				message(plr, "Invalid permission! Missing: multiworld.portal.remove");
 				return 0;
 			}
@@ -148,18 +153,14 @@ public class PortalCommand implements Command {
 				return 0;
 			}
 
-			// Clear the portal blocks from the world
-			p.removePortalArea();
-
-			// Remove from the in-memory map
-			KNOWN_PORTALS.remove(p.getName().toLowerCase(Locale.ROOT));
-
-			// Remove from portals.yml so it does not reappear on restart
 			try {
 				p.delete();
 			} catch (IOException e) {
-				e.printStackTrace();
+				message(plr, "Could not delete portal: " + e.getMessage());
+				return 0;
 			}
+			KNOWN_PORTALS.remove(p.getName().toLowerCase(Locale.ROOT));
+			p.removePortalArea();
 
 			message(plr, "&aPortal \"" + p.getName() + "\" removed.");
 			return 1;
@@ -167,7 +168,7 @@ public class PortalCommand implements Command {
 
 		// Portal Wand Command
 		if (args[1].equalsIgnoreCase("wand")) {
-			if (!Perm.has(plr, "multiworld.portal.wand")) {
+			if (!Perm.check(plr, "multiworld.portal.wand")) {
 				message(plr, "Invalid permission! Missing: multiworld.portal.wand");
 				return 0;
 			}
@@ -192,7 +193,7 @@ public class PortalCommand implements Command {
 				return 0;
 			}
 			
-			if (!Perm.has(plr, "multiworld.portal.create")) {
+			if (!Perm.check(plr, "multiworld.portal.create")) {
 				message(plr, "Invalid permission! Missing: multiworld.portal.create");
 				return 0;
 			}
@@ -231,9 +232,10 @@ public class PortalCommand implements Command {
 		BlockPos pos1 = (BlockPos) poss[1];
 		BlockPos pos2 = (BlockPos) poss[2];
 		
-		if (null == world) {
-			world = Command.getWorldFor(plr);
-		}
+        if (world != Command.getWorldFor(plr)) {
+            message(plr, "Select both portal corners in your current world.");
+            return 0;
+        }
 		
 		if (null == pos1 || null == pos2) {
 			message(plr, "Missing one position (/mw portal wand)");
@@ -241,8 +243,19 @@ public class PortalCommand implements Command {
 		}
 		
 		String name = args[2];
-		String nameL = name.toLowerCase(Locale.ROOT);
+        long width = Math.abs((long) pos1.getX() - pos2.getX()) + 1;
+        long height = Math.abs((long) pos1.getY() - pos2.getY()) + 1;
+        long depth = Math.abs((long) pos1.getZ() - pos2.getZ()) + 1;
+        if (width > 128 || height > 128 || depth > 128 || width * height * depth > 4096) {
+            message(plr, "Portal selection too large (maximum 128 per side and 4096 blocks).");
+            return 0;
+        }
+        String nameL = name.toLowerCase(Locale.ROOT);
 		String dest = args[3];
+        if (name.isBlank() || name.contains(".") || name.contains(":") || name.startsWith("#")) {
+            message(plr, "Invalid portal name.");
+            return 0;
+        }
 		
 		if (KNOWN_PORTALS.containsKey(nameL)) {
 			message(plr, "&4A Portal with the name \"" + name + "\" already exists!");
@@ -258,14 +271,14 @@ public class PortalCommand implements Command {
 				pos2 
 				);
 
-		p.buildPortalArea(pos1, pos2, world);
-
-		KNOWN_PORTALS.put(nameL, p);
 		try {
 			p.save();
 		} catch (IOException e) {
-			e.printStackTrace();
+			message(plr, "Could not save portal: " + e.getMessage());
+			return 0;
 		}
+		KNOWN_PORTALS.put(nameL, p);
+		p.buildPortalArea(pos1, pos2, world);
 		message(plr, "&aPortal Created.");
 		return 1;
 	}
