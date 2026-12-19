@@ -34,8 +34,8 @@ Assume one server thread, multiple players and dimensions. Inspect these boundar
 
 | ID | Requires | State | Work and required evidence |
 |---|---|---|---|
-| A | — | Audited | Inventory, version checks, risks above; review integration during port |
-| B | A | Pending | Java 25, MDK wrapper/plugin, resolve compile artifacts; inspect processed metadata |
+| A | — | Audited `567dff2` | Inventory, version checks, risks above; review integration during port |
+| B | A | Passed | `wrapper processResources createMinecraftArtifacts`: 3 executed; inspected both ranges and expanded version in generated TOML |
 | C | B | Pending | Port lifecycle, permissions, commands, wand and portals; compile and check registration |
 | D | B | Pending | Dynamic levels, seeds, generators, rules, difficulty, spawn, travel, storage and safe removal |
 | E | C,D | Pending | Check legacy and current copies, malformed configs and duplicate IDs; verify restart |
