@@ -217,35 +217,20 @@ public class MultiworldMod {
     	"multiworld.portal"
     };
     
+    public static boolean canUseCommands(CommandSourceStack source) {
+        if (permissionLevel(source, 1)) return true;
+        ServerPlayer player = source.getPlayer();
+        if (player == null) return false;
+        for (String permission : perms_list) {
+            if (Perm.has(player, permission)) return true;
+        }
+        return false;
+    }
+
     // On command register
     public static void register_commands(CommandDispatcher<CommandSourceStack> dispatcher) {
     	dispatcher.register(literal(CMD)
-    			.requires(source -> {
-                    if (source.getPlayer() == null) return permissionLevel(source, 1);
-    				// #if mc182
-    				// if (net.fabricmc.loader.api.FabricLoader.getInstance().isDevelopmentEnvironment()) return true;
-    				// #endif
-
-    				try {
-    					boolean has = Perm.has(get_player(source), "multiworld.cmd") ||
-    							Perm.has(get_player(source), "multiworld.admin") || permissionLevel(source, 1);
-
-    					if (has) {
-    						return has;
-    					}
-
-    					for (String perm : perms_list) {
-    						if (Perm.has(get_player(source), perm)) {
-    							// Has Permission for at least one sub-command.
-    							return true;
-    						}
-    					}
-    					return has;
-    				} catch (Exception e) {
-    					e.printStackTrace();
-    					return permissionLevel(source, 1);
-    				}
-    			}) 
+                .requires(MultiworldMod::canUseCommands)
     			.executes(ctx -> {
     				return broadcast(ctx.getSource(), ChatFormatting.AQUA, null);
     			})

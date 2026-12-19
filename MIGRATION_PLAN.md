@@ -1,6 +1,6 @@
 # Multiworld · NeoForge 26.4
 
-**Blocked at dedicated-server startup.** [Branch](https://github.com/wally720/multiworld/tree/migration/Neo26.4)
+**Dedicated validation in progress.** [Branch](https://github.com/wally720/multiworld/tree/migration/Neo26.4)
 · [Commits](https://github.com/wally720/multiworld/compare/ce7f397...migration/Neo26.4)
 · [Installation, rollback and two-player test](neoforge/Multiworld-NeoForged-26.4/README.md).
 No merge, production saves or stable publication.
@@ -42,7 +42,7 @@ Assume one server thread, multiple players and dimensions. Inspect these boundar
 | C | B | Compiled only `daa2c5a`, `676dfe0`, `6a1d5d5` | Native rules, commands, lifecycle, permissions, wand and dimension-aware portal destination hook. Verify in game |
 | D | B | Compiled only `676dfe0` | Native seeded stems, level map, tickets, rules, difficulty, spawn, travel, unload and removal. `compileJava` passed on minimum |
 | E | C,D | Partial `58a2177`, `51dc4d9` | Config self-test passed. Verify both layouts and duplicate handling with a real restart |
-| F | E | Blocked | Same JAR detected on both dedicated servers; EULA stops startup. Two-player travel, inventory/XP, restart, reconnect and non-OP denial not run |
+| F | E | In progress | Two NeoForge clients joined the minimum server and changed worlds with separate inventories and XP |
 | G | F | Pending | Check normal/flat/void/nether/end, markers across restart, time, info, gamerules, difficulty, spawn, portals, confirmed deletion and recreation |
 | H | G | Partial `023b782` | Branch-only CI uploads test JAR and SHA-256. No release until runtime matrix passes |
 
@@ -60,7 +60,7 @@ player data and old binaries) rather than downgrading a converted world.
   Gradle 9.2.1, ModDevGradle 2.0.150, Java 25 (local Temurin 25.0.5).
   Compile against the minimum. Runtime NeoForge `[26.4.0.0-beta,)`, Minecraft `[26.4]`.
 - Both official installer SHA-256 checks and `--installServer` passed.
-  `--initSettings` stops at the EULA on both targets. No acceptance assumed.
+  The operator authorized EULA acceptance on both isolated servers.
 - `FileConfigurationSelfTest` checks exclusive creation, nested fields, defaults,
   numeric text, long seeds, namespaced rules and preservation after refused writes.
   New files require hard links; replacement requires atomic moves on the same filesystem.
@@ -75,17 +75,11 @@ player data and old binaries) rather than downgrading a converted world.
 
 `445c448` preserves translations. `6d3483d` normalizes packaged resources.
 Local `gradlew.bat clean build` passed: 8 executed tasks, four smoke check groups.
-No JUnit tests were discovered. [GitHub Actions on Linux](https://github.com/wally720/multiworld/actions/runs/50533356692)
-passed; the [downloaded test artifact](https://github.com/wally720/multiworld/actions/runs/50533356692/artifacts/17327569300)
-was hashed independently and matched the local Windows build byte-for-byte.
-
-Local file: `Multiworld-NeoForged-26.4-1.14.2-rc.1.jar`.
-SHA-256: `57a67891841b0a25cbba6dd5d6265d84402c68e7029110210860efdae87dbdbf`.
-
-| Dedicated installation | JAR digest | FML discovery | Server ready |
-|---|---|---|---|
-| `26.4.0.0-beta` | matches | `Multiworld 1.14.2-rc.1 (multiworld)` | No, exit 1 |
-| `26.4.0.34-beta` | matches | `Multiworld 1.14.2-rc.1 (multiworld)` | No, exit 1 |
+The initial compilation missed a real startup failure: `SuggestionBox` rejected
+the raw Brigadier `string()` argument. Use Minecraft's `StringArgument` and
+`ServerOnlyCustomSuggestion` wrappers; enforce NeoForge permissions at execution.
+The fifth smoke check validates both wrappers. The initial artifact from `6d3483d`
+is superseded and must not be installed.
 
 Reproduce from the repository root in PowerShell, once per version:
 
@@ -96,11 +90,10 @@ try { java "@libraries/net/neoforged/neoforge/$v/win_args.txt" nogui }
 finally { Pop-Location }
 ```
 
-Both `logs/latest.log` files report `You need to agree to the EULA in order to run the server.`
-Both generated `eula.txt` files remain `eula=false`. Only the operator can accept.
-The two local 26.4 client instances attempted loopback connections with no server
-listening. No login or functional test passed. The ignored `run/` installations
+The ignored `run/` installations
 use offline identities for isolated loopback tests only; never expose them publicly.
+Two vanilla clients hit `Duplicate handler name: neoforge:vanilla_filter` on
+second login on both loaders. Use NeoForge clients for this matrix.
 
 **Open risks:** cross-version terrain and player data, live dimension discovery by
 connected clients, portal mixin application, unload and delete, third-party permission

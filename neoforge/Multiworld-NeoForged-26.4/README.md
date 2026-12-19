@@ -1,7 +1,7 @@
 # Multiworld for Minecraft Java 26.4 — test build
 
-**Do not use on a production save.** The loader has detected the mod on both
-test targets. Neither dedicated server has passed the Minecraft EULA gate.
+**Use an isolated test save.** Use NeoForge clients; two simultaneous vanilla
+clients encountered a duplicate network handler on the second connection.
 See [migration status](../../MIGRATION_PLAN.md) before upgrading.
 
 ## Build and install

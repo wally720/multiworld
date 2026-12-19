@@ -2,6 +2,11 @@ package me.isaiah.multiworld.neoforge;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import com.mojang.brigadier.CommandDispatcher;
+import net.minecraft.commands.CommandSourceStack;
+import com.mojang.brigadier.tree.ArgumentCommandNode;
+import net.minecraft.commands.arguments.SerializableArgument;
+import net.minecraft.commands.suggestions.CustomSuggestion;
 import me.isaiah.multiworld.I18n;
 import me.isaiah.multiworld.MultiworldMod;
 import me.isaiah.multiworld.command.CreateCommand;
@@ -41,5 +46,11 @@ public final class MigrationChecks {
             if (!target.equals("multiworld:player_test")) throw new AssertionError(target);
         }
         System.out.println("PASS coordinate portal destinations");
+        var dispatcher = new CommandDispatcher<CommandSourceStack>();
+        MultiworldModNeoForge.registerCommands(dispatcher);
+        var message = (ArgumentCommandNode<?, ?>) dispatcher.getRoot().getChild("mw").getChild("message");
+        SerializableArgument.unwrapOrThrow(message.getType());
+        CustomSuggestion.unwrapOrThrow(message.getCustomSuggestions());
+        System.out.println("PASS 26.4 serializable argument and suggestion provider");
     }
 }

@@ -55,12 +55,15 @@ public class InfoSuggest implements SuggestionProvider<CommandSourceStack> {
 	 */
     @Override
     public CompletableFuture<Suggestions> getSuggestions(CommandContext<CommandSourceStack> context, SuggestionsBuilder builder) throws CommandSyntaxException {
+        return suggest(context.getSource(), builder);
+    }
+
+    public CompletableFuture<Suggestions> suggest(CommandSourceStack plr, SuggestionsBuilder builder) throws CommandSyntaxException {
         builder = builder.createOffset(builder.getInput().lastIndexOf(' ') + 1);
 
         String input = builder.getInput();
         String[] cmds = input.trim().split(" ");
 
-        CommandSourceStack plr = context.getSource();
         boolean ALL = Perm.has(plr, "multiworld.admin");
 
         if (cmds.length <= 1 || (cmds.length <= 2 && !input.endsWith(" "))) {

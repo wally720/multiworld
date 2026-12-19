@@ -2,6 +2,15 @@ package me.isaiah.multiworld.neoforge;
 
 import java.util.HashMap;
 import java.util.Map;
+import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import me.isaiah.multiworld.InfoSuggest;
+import net.minecraft.ChatFormatting;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.StringArgument;
+import net.minecraft.commands.suggestions.ServerOnlyCustomSuggestion;
+import net.minecraft.network.chat.Component;
 import me.isaiah.multiworld.MultiworldMod;
 import me.isaiah.multiworld.command.DeleteCommand;
 import me.isaiah.multiworld.command.PortalCommand;
@@ -38,7 +47,7 @@ public final class MultiworldModNeoForge extends Perm {
         }
         var bus = NeoForge.EVENT_BUS;
         bus.addListener((PermissionGatherEvent.Nodes event) -> nodes.values().forEach(n -> event.addNodes(n)));
-        bus.addListener((RegisterCommandsEvent event) -> MultiworldMod.register_commands(event.getDispatcher()));
+        bus.addListener((RegisterCommandsEvent event) -> registerCommands(event.getDispatcher()));
         bus.addListener((ServerStartingEvent event) -> MultiworldMod.on_server_started(event.getServer()));
         bus.addListener((ServerStoppedEvent event) -> {
             DeleteCommand.reset();
@@ -52,6 +61,31 @@ public final class MultiworldModNeoForge extends Perm {
         bus.addListener((PlayerInteractEvent.RightClickBlock event) ->
                 WandEventHandler.rightClickBlock(event.getEntity(), event.getLevel(), event.getHitVec()));
         MultiworldMod.init();
+    }
+
+    static void registerCommands(CommandDispatcher<CommandSourceStack> dispatcher) {
+        var suggestions = new InfoSuggest();
+        ServerOnlyCustomSuggestion complete = (server, context, builder) -> {
+            if (context.getSource().entity() instanceof ServerPlayer player) {
+                var source = player.createCommandSourceStack();
+                if (MultiworldMod.canUseCommands(source)) return suggestions.suggest(source, builder);
+            }
+            return builder.buildFuture();
+        };
+        dispatcher.register(Commands.literal(MultiworldMod.CMD)
+                .executes(ctx -> execute(ctx.getSource(), null))
+                .then(Commands.argument("message", StringArgument.greedyString())
+                        .suggests(complete.toBrigadier())
+                        .executes(ctx -> execute(ctx.getSource(), StringArgument.getString(ctx, "message")))));
+    }
+
+    private static int execute(CommandSourceStack source, String message) throws CommandSyntaxException {
+        // Serializable permission predicates only see vanilla permissions, not the NeoForge player.
+        if (!MultiworldMod.canUseCommands(source)) {
+            source.sendFailure(Component.literal("No permission to use Multiworld."));
+            return 0;
+        }
+        return MultiworldMod.broadcast(source, ChatFormatting.AQUA, message);
     }
 
     private static boolean isOperator(ServerPlayer player) {
