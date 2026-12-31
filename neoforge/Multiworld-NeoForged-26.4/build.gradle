@@ -5,7 +5,11 @@ plugins {
 
 java.toolchain.languageVersion = JavaLanguageVersion.of(25)
 group = 'me.isaiah.mods'
-version = '1.14.2'
+version = mod_version
+
+base {
+    archivesName = "multiworld-${minecraft_version}"
+}
 
 // Reuse the 26.x Mojmap branches without loading the Fabric build.
 apply from: '../../build.gradle'
@@ -20,7 +24,7 @@ sourceSets.main.java {
 }
 
 neoForge {
-    version = '26.4.0.0-beta'
+    version = neo_version
     mods {
         multiworld { sourceSet sourceSets.main }
     }
@@ -33,8 +37,14 @@ tasks.named('wrapper') {
 
 tasks.named('processResources') {
     from('../../LICENSE')
-    inputs.property('version', project.version)
-    filesMatching('META-INF/neoforge.mods.toml') { expand(version: project.version) }
+    def metadataVersions = [
+        mod_version: mod_version,
+        loader_version_range: loader_version_range,
+        neo_version_range: neo_version_range,
+        minecraft_version_range: minecraft_version_range
+    ]
+    inputs.properties(metadataVersions)
+    filesMatching('META-INF/neoforge.mods.toml') { expand(metadataVersions) }
     // Git checkouts on Windows may use CRLF even for the bundled license.
     doLast {
         destinationDir.eachFileRecurse { file ->

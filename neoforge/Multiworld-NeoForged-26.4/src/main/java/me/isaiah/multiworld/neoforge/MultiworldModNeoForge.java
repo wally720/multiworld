@@ -46,7 +46,11 @@ public final class MultiworldModNeoForge extends Perm {
                 "difficulty", "time", "border", "info", "tp", "create", "portal", "portal.create",
                 "portal.remove", "portal.wand"}) {
             var node = new PermissionNode<>(MultiworldMod.MOD_ID, name, PermissionTypes.BOOLEAN,
-                    (player, uuid, context) -> player != null && isOperator(player));
+                    (target, uuid, context) -> {
+                        // NeoForge wraps player queries in a ParseContext.
+                        ServerPlayer player = target == null ? null : target.player();
+                        return player != null && isOperator(player);
+                    });
             nodes.put(node.getNodeName(), node);
         }
         var bus = NeoForge.EVENT_BUS;

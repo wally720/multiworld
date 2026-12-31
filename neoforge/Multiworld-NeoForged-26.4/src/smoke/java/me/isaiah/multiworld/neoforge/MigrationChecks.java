@@ -63,6 +63,6 @@ public final class MigrationChecks {
         var message = (ArgumentCommandNode<?, ?>) dispatcher.getRoot().getChild("mw").getChild("message");
         SerializableArgument.unwrapOrThrow(message.getType());
         CustomSuggestion.unwrapOrThrow(message.getCustomSuggestions());
-        System.out.println("PASS 26.4 serializable argument and suggestion provider");
+        System.out.println("PASS 26.4.1 serializable argument and suggestion provider");
     }
 }
