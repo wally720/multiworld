@@ -1,4 +1,4 @@
-# Multiworld for Minecraft Java 26.4 — NeoForge
+# Multiworld for Minecraft Java 26.4.1 — NeoForge
 
 **Use an isolated test save.** Use NeoForge clients; two simultaneous vanilla
 clients encountered a duplicate network handler on the second connection.
@@ -8,12 +8,17 @@ See [migration status](../../MIGRATION_PLAN.md) before upgrading.
 
 1. Install a 64-bit JDK 25. In this directory run `./gradlew clean build`
    (`.\gradlew.bat clean build` on Windows). The root wrapper builds Fabric.
-2. Check the JAR under `build/libs`. For a downloaded [CI artifact](https://github.com/wally720/multiworld/actions/workflows/neoforge-26.4.yml),
+2. The module's `gradle.properties` defines the versions and compatibility ranges.
+   The build produces `build/libs/multiworld-26.4.1-1.14.3.jar`. For a downloaded
+   [CI artifact](https://github.com/wally720/multiworld/actions/workflows/neoforge-26.4.yml),
    extract it and compare `Get-FileHash *.jar -Algorithm SHA256` with `SHA256SUMS`.
 3. Use the [official installer](https://maven.neoforged.net/releases/net/neoforged/neoforge/)
-   in a new folder: `java -jar neoforge-26.4.0.0-beta-installer.jar --installServer`.
-   Use `26.4.0.34-beta` in a separate folder for the second test. Both use **26.4**,
-   not 26.4.1. Never mix the two server directories.
+   in a new folder: `java -jar neoforge-26.4.1.7-beta-installer.jar --installServer`.
+   Multiworld is built against NeoForge **26.4.1.7-beta**. The JAR declares
+   Minecraft **26.4.1** (exactly) and NeoForge **26.4.1.4-beta** or later.
+   Earlier NeoForge versions are binary-incompatible: `PermissionNode.PermissionResolver.resolve`
+   first takes a `PermissionSetSupplier` in **26.4.1.4-beta**.
+   Keep the old 26.4 installation separate.
 4. Put only the new Multiworld JAR in `mods/`. Do not install the Fabric bundle
    or a separate Fantasy copy. Set `server-ip=127.0.0.1` in `server.properties`
    for local tests. Start `run.bat nogui` or `./run.sh nogui` inside that folder.
@@ -80,7 +85,7 @@ worlds without a difficulty entry still load on Normal.
 
 ## Two-player restart acceptance test
 
-Run this matrix separately on both versions. These are **expected results**, not
+Run this matrix on NeoForge `26.4.1.7-beta`. These are **expected results**, not
 recorded passes. Keep both client identities unchanged across restarts.
 
 1. Connect A and B. Confirm B cannot create a world without permission. Grant

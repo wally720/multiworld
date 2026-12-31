@@ -1,4 +1,23 @@
-# Multiworld · NeoForge 26.4
+# Multiworld · Minecraft 26.4.1
+
+Target: [NeoForge 26.4.1.7-beta](https://maven.neoforged.net/releases/net/neoforged/neoforge/26.4.1.7-beta/neoforge-26.4.1.7-beta.pom)
+(NeoForm `26.4.1-1`). Follow the [installation guide](neoforge/Multiworld-NeoForged-26.4/README.md).
+
+### Multiworld 1.14.3 — 26.4.1 validation
+
+Two local NeoForge 26.4.1.7-beta clients joined a dedicated server. The operator
+could create a world after the permission resolver fix; a non-operator could not.
+Both players retained distinct inventories, XP and dimensions after restart.
+They exchanged worlds, and one crossed a configured portal and received a marked
+wand. Removing the portal and refusing deletion of an occupied world worked.
+After evacuation, both disposable worlds were deleted and stayed absent after restart.
+Manual wand selection and third-party permission providers were not tested.
+
+One earlier Windows shutdown failed to replace `data_attachments.dat` in a test
+world. Three repeat shutdowns and the multiplayer rounds did not reproduce it.
+The cause is unknown. Back up saves and check server logs after shutdown.
+
+## Historical migration — Minecraft 26.4
 
 **26.4 port ready for modpack testing, not production.** [Branch](https://github.com/wally720/multiworld/tree/migration/Neo26.4)
 · [Commits](https://github.com/wally720/multiworld/compare/ce7f397...migration/Neo26.4)

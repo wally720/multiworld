@@ -1,10 +1,10 @@
 modLoader="javafml"
-loaderVersion="[1,)"
+loaderVersion="${loader_version_range}"
 license="LGPL-3.0"
 
 [[mods]]
 modId="multiworld"
-version="${version}"
+version="${mod_version}"
 displayName="Multiworld"
 authors="Isaiah"
 description="Create, manage and travel between worlds."
@@ -15,13 +15,13 @@ config="multiworld.mixins.json"
 [[dependencies.multiworld]]
 modId="neoforge"
 type="required"
-versionRange="[26.4.0.0-beta,)"
+versionRange="${neo_version_range}"
 ordering="NONE"
 side="BOTH"
 
 [[dependencies.multiworld]]
 modId="minecraft"
 type="required"
-versionRange="[26.4]"
+versionRange="${minecraft_version_range}"
 ordering="NONE"
 side="BOTH"
