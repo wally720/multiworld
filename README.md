@@ -12,9 +12,9 @@ The Multiworld Mod - Adds support for creating & teleporting to multiple worlds.
 |---------------|--------------------------------------------|---------|
 | /mw           | View Help                                  |
 | /mw list      | List all Worlds                            | 
-| /mw tp        | Teleport to a World                        | /mw tp minecraft:overworld |
-| /mw spawn     | Teleport to the Spawn of the current World | 
-| /mw setspawn  | Sets the Spawn of the current World        |  
+| /mw tp        | Teleport to a world, using its saved Multiworld spawn if set | /mw tp minecraft:overworld |
+| /mw spawn     | Teleport to the current world's Multiworld spawn |
+| /mw setspawn  | Save your position as the current world's Multiworld spawn (Overworld, Nether, End, or a Multiworld world) |
 | /mw create    | Creates a new World                        | /mw create myLovelyWorld NORMAL -g=FLAT -s=1234 |
 | /mw delete    | Delete a World (Console Only)              | /mw delete myWorld |
 

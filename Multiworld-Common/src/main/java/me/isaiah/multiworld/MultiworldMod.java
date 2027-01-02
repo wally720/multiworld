@@ -64,8 +64,8 @@ public class MultiworldMod {
     public static String[] COMMAND_HELP = {
     		"&4Multiworld Mod Commands:&r",
     		"&a/mw spawn&r - Teleport to current world spawn",
-    		"&a/mw setspawn&r - Sets the current world spawn",
-    		"&a/mw tp <id>&r - Teleport to a world",
+            "&a/mw setspawn&r - Save your position as this world's Multiworld spawn (vanilla or custom)",
+            "&a/mw tp <id>&r - Teleport to a world, using its saved spawn if set",
     		"&a/mw list&r - List all worlds",
     		"&a/mw gamerule <rule> <value>&r - Change a worlds Gamerules",
     		"&a/mw create <id> <env> [-g=<generator> -s=<seed>]&r - create a new world",

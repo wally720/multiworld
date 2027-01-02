@@ -1,12 +1,7 @@
 package me.isaiah.multiworld.command;
 
-import java.io.IOException;
-
 import me.isaiah.multiworld.MultiworldMod;
-import me.isaiah.multiworld.Utils;
-import me.isaiah.multiworld.config.FileConfiguration;
 import net.minecraft.core.BlockPos;
-import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -45,24 +40,7 @@ public class SpawnCommand implements Command {
     }
 
     public static BlockPos getSpawn(ServerLevel w) {
-        Utils.getConfigDir();
-
-        Identifier id = w.dimension().identifier();
-        FileConfiguration config;
-        try {
-            config = Utils.getConfigOrNull(id);
-            if (null == config) {
-            	return multiworld_method_43126(w);
-            }
-            if (config.is_set("spawnpos")) {
-            	return BlockPos.of(config.getLong("spawnpos"));
-            } else {
-            	return multiworld_method_43126(w);
-            }
-        } catch (IOException e) {
-            e.printStackTrace();
-            return multiworld_method_43126(w);
-        }
+        return SpawnConfig.resolve(w.dimension().identifier(), () -> multiworld_method_43126(w));
     }
 	
 	// getSpawnPos
