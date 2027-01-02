@@ -68,6 +68,20 @@ Regression checklist on disposable worlds:
    after several seconds. Expect 6000 while `/mw time query daytime minecraft:overworld`
    advances. Re-enable the rule and verify the clock resumes.
 
+## Multiworld spawns
+
+As a player, stand on safe terrain and run `/mw setspawn` in the Overworld,
+Nether, End, or a Multiworld-created dimension. This saves your block position
+for `/mw spawn` and `/mw tp <id>`; it does not change vanilla respawn rules.
+Vanilla spawn files live at `config/multiworld/worlds/minecraft/<path>.yml`.
+Custom worlds still use their existing dimension-local or legacy metadata.
+
+On a disposable server, set distinct spawns in all three vanilla dimensions
+and a custom End world. Verify `/mw spawn` and `/mw tp <id>` before and after a
+restart. For both End worlds, verify that `/mw tp` uses the saved spawn without
+rebuilding the default arrival platform. Test a hazardous destination separately:
+travel must find a safe landing or refuse it. These checks require a real server.
+
 ## World difficulty and borders
 
 New worlds created with `/mw create` start on Hard. The setting is saved

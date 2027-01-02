@@ -38,31 +38,8 @@ public class TpCommand implements Command {
 
         if (worlds.containsKey(arg1)) {
             ServerLevel w = worlds.get(arg1);
-            // BlockPos sp = multiworld_method_43126(w);
-            BlockPos sp = SpawnCommand.getSpawn(w);
-
-			boolean isEnd = false;
-
-			try {
-				boolean is_the_end = MultiworldMod.get_world_creator().is_the_end(w);
-				if (is_the_end) {
-					isEnd = true;
-				}
-			} catch (NoSuchMethodError | Exception e) {
-			}
-			
-			String env = read_env_from_config(arg1, w.dimension().identifier());
-			if (null != env) {
-				if (env.equalsIgnoreCase("END")) {
-					isEnd = true;
-				}
-			}
-
-			if (isEnd) {
-				//ServerWorld.createEndSpawnPlatform(w);
-				method_29200_createEndSpawnPlatform(w);
-				sp = ServerLevel.END_SPAWN_POINT;
-			}
+            Identifier id = w.dimension().identifier();
+            BlockPos sp = SpawnConfig.resolve(id, () -> defaultDestination(w, id));
 			
             if (null == sp) {
                 // Send Null Spawn Message
@@ -90,6 +67,22 @@ public class TpCommand implements Command {
         return 0;
     }
     
+    private static BlockPos defaultDestination(ServerLevel world, Identifier id) {
+        boolean isEnd = Util.THE_END_ID.equals(id);
+        if (!isEnd) {
+            try {
+                isEnd = MultiworldMod.get_world_creator().is_the_end(world);
+            } catch (NoSuchMethodError | Exception ignored) {
+                // Fall back to the configured environment on platforms without this hook.
+            }
+        }
+        if (isEnd || "END".equalsIgnoreCase(read_env_from_config(id.toString(), id))) {
+            method_29200_createEndSpawnPlatform(world);
+            return ServerLevel.END_SPAWN_POINT;
+        }
+        return SpawnCommand.multiworld_method_43126(world);
+    }
+
     /**
      * net.minecraft.class_3218.method_29200
      * 

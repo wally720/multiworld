@@ -4,10 +4,7 @@ import static me.isaiah.multiworld.MultiworldMod.message;
 
 import java.io.IOException;
 
-import me.isaiah.multiworld.Utils;
-import me.isaiah.multiworld.config.FileConfiguration;
 import net.minecraft.core.BlockPos;
-import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
@@ -30,15 +27,7 @@ public class SetspawnCommand implements Command {
     }
 
     public static void setSpawn(Level w, BlockPos spawn) throws IOException {
-        Identifier id = w.dimension().identifier();
-        FileConfiguration config = Utils.getConfigOrNull(id);
-
-        if (config == null) {
-            throw new IOException("No Multiworld configuration for " + id);
-        }
-
-        config.set("spawnpos", spawn.asLong());
-        config.save();
+        SpawnConfig.save(w.dimension().identifier(), spawn);
     }
 
 
